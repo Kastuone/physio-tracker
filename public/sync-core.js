@@ -3,6 +3,7 @@
 
 export const MAX_SETS = 20;
 export const MAX_WEEKS = 52;
+export const DEFAULT_START_DATE = "2026-10-19"; // 1. haftanın başladığı Pazartesi (takvim tarihleri buradan hesaplanır)
 export const DEFAULT_MAX_WEEK = 22; // Covers Post-Op Week 11 (Week 1) through Post-Op Week 32 (Week 22, March Return to Play)
 
 export const LEGACY_IDS = [
@@ -189,6 +190,7 @@ export const DEFAULT_HISTORY_SESSIONS = {
 export const empty = ({ withDefaultHistory = true } = {}) => ({
   version: 4,
   maxWeek: DEFAULT_MAX_WEEK,
+  startDate: DEFAULT_START_DATE,
   weeks: {},
   criteria: {},
   sessions: withDefaultHistory ? structuredClone(DEFAULT_HISTORY_SESSIONS) : {},
@@ -298,6 +300,14 @@ export function normalize(raw) {
     raw.maxWeek <= MAX_WEEKS
   ) {
     out.maxWeek = raw.maxWeek;
+  }
+
+  if (
+    typeof raw.startDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(raw.startDate) &&
+    !Number.isNaN(Date.parse(raw.startDate + "T12:00:00Z"))
+  ) {
+    out.startDate = raw.startDate;
   }
 
   for (let w = 1; w <= MAX_WEEKS; w++) {

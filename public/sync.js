@@ -1,4 +1,4 @@
-import { empty, normalize, merge, same } from "./sync-core.js?v=7";
+import { empty, normalize, merge, same } from "./sync-core.js?v=8";
 const $ = (id) => document.getElementById(id),
   app = window.fitnessApp,
   BASE = "fitness-cloud-base-v1";
@@ -9,7 +9,10 @@ let base = empty(),
   conflictEtag,
   choicePending = false,
   authVersion = 0,
-  retryBlocked = false;
+  retryBlocked = false,
+  rerun = false,
+  applying = false,
+  failures = 0;
 try {
   const raw = localStorage.getItem(BASE);
   if (raw) base = normalize(JSON.parse(raw));
@@ -37,7 +40,7 @@ function authUI(value) {
 }
 async function request(path, options = {}) {
   const controller = new AbortController(),
-    timeout = setTimeout(() => controller.abort(), 12000);
+    timeout = setTimeout(() => controller.abort(), 18000);
   try {
     const response = await fetch(path, {
       credentials: "same-origin",
@@ -76,7 +79,8 @@ function conflictDetails(result, local, remote, etag) {
     reduce: "Azaltılmış setler",
     warmup: "Isınma",
     cooldown: "Seans sonu",
-    skipped: "Atlanan seans",
+    skipped: "Spora gitmedim",
+    startDate: "Program başlangıç tarihi",
     criteria: "Aşama Kriteri",
   };
   const format = (v) =>
@@ -99,19 +103,40 @@ function conflictDetails(result, local, remote, etag) {
     "Çakışan kayıtlar var. Seçim yapılana kadar değişiklikler bu cihazda korunuyor.",
   );
 }
-function schedule() {
+function schedule(delay = 1800) {
   clearTimeout(timer);
-  if (connected && !choicePending) timer = setTimeout(() => sync(), 1800);
+  if (connected && !choicePending) timer = setTimeout(() => sync(), delay);
+}
+// Gönderilmemiş yerel değişiklik var mı? (Durum yazısı bu gerçeğe bağlı kalır.)
+function dirty() {
+  try {
+    return !same(app.getData(), base);
+  } catch {
+    return false;
+  }
+}
+function applyQuietly(next) {
+  // Buluttan gelen veriyi yazarken "gönderim bekliyor" döngüsü başlamasın.
+  applying = true;
+  try {
+    return app.applyData(next);
+  } finally {
+    applying = false;
+  }
 }
 async function sync(choice, approvedEtag) {
   if (
     !app.canSync() ||
     !connected ||
-    busy ||
     retryBlocked ||
     (choicePending && !choice)
   )
     return;
+  if (busy) {
+    // Eşitleme sürerken gelen değişiklik kaybolmasın: bitince yeniden dene.
+    if (dirty()) rerun = true;
+    return;
+  }
   busy = true;
   clearTimeout(timer);
   say("Kayıtlar eşitleniyor…");
@@ -151,13 +176,14 @@ async function sync(choice, approvedEtag) {
       }
       const now = normalize(app.getData()),
         pending = merge(snapshot, now, result.data);
-      if (!same(now, pending.data) && !app.applyData(pending.data)) {
+      if (!same(now, pending.data) && !applyQuietly(pending.data)) {
         say(
           "Bulut okundu ancak bu cihaza yazılamadı. Sayfayı kapatmadan yedek indir.",
         );
         return;
       }
       remember(pending.conflicts.length ? snapshot : result.data);
+      failures = 0;
       choicePending = false;
       $("cloud-conflict").hidden = true;
       if (pending.conflicts.length) {
@@ -186,22 +212,42 @@ async function sync(choice, approvedEtag) {
       "Kayıt sürümü doğrulanamadı. Otomatik denemeler durduruldu; yerel kayıtların korunuyor. Şimdi eşitle ile yeniden deneyebilirsin.",
     );
   } catch (e) {
-    badge("Cihazda · eşitleme bekliyor", "error");
     if (e.status === 401) {
+      badge("Giriş gerekli", "error");
       authUI(false);
       say(
         "Oturum sona erdi. Eşitlemek için yeniden giriş yap; yerel kayıtların duruyor.",
       );
-    } else
+    } else {
+      // Geçici hata (zayıf mobil bağlantı, zaman aşımı, 5xx): otomatik, giderek
+      // seyrekleşen yeniden deneme. Eskiden tekrar deneme yoktu ve durum
+      // "gönderim bekliyor"da takılı kalabiliyordu.
+      failures++;
+      const wait = Math.min(60000, 4000 * 2 ** Math.min(failures - 1, 4));
+      badge("Cihazda · eşitleme bekliyor", "error");
       say(
-        (e.status ? e.message : "Bağlantı kurulamadı.") +
-          " Değişiklikler bu cihazda duruyor; bağlantı geldiğinde yeniden denenecek.",
+        (e.name === "AbortError"
+          ? "Sunucu zamanında yanıt vermedi."
+          : e.status
+            ? e.message
+            : "Bağlantı kurulamadı.") +
+          ` Değişiklikler bu cihazda duruyor; ${Math.round(wait / 1000)} sn sonra otomatik yeniden denenecek.`,
       );
+      if (e.status !== 403 && e.status !== 426) {
+        clearTimeout(timer);
+        timer = setTimeout(() => sync(), wait);
+      }
+    }
   } finally {
     busy = false;
+    if (rerun) {
+      rerun = false;
+      if (!failures) schedule(1200);
+    }
   }
 }
 window.addEventListener("fitness-change", () => {
+  if (applying) return;
   if (connected) {
     if (retryBlocked) {
       say(
@@ -265,17 +311,23 @@ $("cloud-logout").addEventListener("click", async () => {
 });
 window.addEventListener("online", () => {
   retryBlocked = false;
+  failures = 0;
   sync();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) sync();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") sync();
 });
 setInterval(() => {
-  if (
-    document.visibilityState === "visible" &&
-    !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
-  )
-    sync();
+  if (document.visibilityState !== "visible") return;
+  // iPhone'da set girdikten sonra kutu odakta kalır; bekleyen değişiklik varsa
+  // yine de gönder (eskiden bu durumda 30 sn'lik kontrol hep atlanıyordu).
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(
+    document.activeElement?.tagName,
+  );
+  if (!typing || dirty()) sync();
 }, 30000);
 authUI(false);
 badge("Oturum kontrol ediliyor", "syncing");

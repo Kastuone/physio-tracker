@@ -13,7 +13,8 @@ const html = await readFile(
 );
 const src = (
   await readFile(new URL("../public/app.js", import.meta.url), "utf8")
-).replace(/\r\n/g, "\n")
+)
+  .replace(/\r\n/g, "\n")
   .replace(/^import[\s\S]*?;\n/gm, "")
   .replace(/import\(["']\.\/sync\.js["']\)/, "Promise.resolve()");
 
@@ -122,7 +123,7 @@ test("complete flow: log ACL & hypertrophy sets, switch days, verify background 
   assert.equal(a.d.getElementById("hero-showcase").hidden, true);
   const historyText = a.d.getElementById("history-list").textContent;
   assert.match(historyText, /20 kg × 12 tekrar/);
-  assert.match(historyText, /65 kg × 10 tekrar/);
+  assert.match(historyText, /65 \/ 65 \/ 65 kg × 10 \/ 10 \/ 10 tekrar/);
   a.close();
 });
 
@@ -259,7 +260,150 @@ test("all 3 days render exercise visuals and prior references from archived logs
   click(a, '[data-day="0"]');
   assert.match(
     a.d.getElementById("exercise-incline_db_press").textContent,
-    /65 kg × 10 tekrar/,
+    /65 \/ 65 \/ 65 kg × 10 \/ 10 \/ 10 tekrar/,
   );
+  a.close();
+});
+
+const UIKEY = "fitness-ui-v2";
+const tick = (a, el, checked) => {
+  el.checked = checked;
+  el.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+};
+
+test("old warm-up flag does not pre-tick the three warm-up steps, and each step can be unticked", () => {
+  const stored = JSON.stringify({
+    version: 4,
+    weeks: {},
+    sessions: { "1-0": { warmup: true } },
+  });
+  const a = app({ stored: { [KEY]: stored } });
+  const boxes = () => [...a.d.querySelectorAll("[data-warmup-item]")];
+  assert.equal(boxes().length, 3);
+  assert.ok(boxes().every((b) => !b.checked));
+  assert.equal(a.d.getElementById("warmup").checked, false);
+  assert.match(a.d.getElementById("warmup-status-badge").textContent, /0\/3/);
+
+  boxes().forEach((b) =>
+    tick(
+      a,
+      boxes().find((x) => x.dataset.warmupItem === b.dataset.warmupItem),
+      true,
+    ),
+  );
+  assert.ok(boxes().every((b) => b.checked));
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].warmup, true);
+
+  tick(a, boxes()[0], false);
+  assert.equal(boxes()[0].checked, false);
+  assert.equal(boxes()[1].checked, true);
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].warmup, undefined);
+  a.close();
+});
+
+test("'Isınma tamam' checklist box ticks and clears all three steps together", () => {
+  const a = app();
+  const box = a.d.getElementById("warmup");
+  box.checked = true;
+  box.dispatchEvent(new a.w.Event("input", { bubbles: true }));
+  assert.equal(a.d.querySelectorAll("[data-warmup-item]:checked").length, 3);
+  const cb = a.d.getElementById("warmup");
+  cb.checked = false;
+  cb.dispatchEvent(new a.w.Event("input", { bubbles: true }));
+  assert.equal(a.d.querySelectorAll("[data-warmup-item]:checked").length, 0);
+  a.close();
+});
+
+test("previous performance lists every set's weight, e.g. 25 / 30 / 35", () => {
+  const stored = JSON.stringify({
+    version: 4,
+    weeks: {},
+    sessions: {
+      "1-0": {
+        date: "2026-10-20",
+        entries: {
+          "leg_press_ecc-0": { kg: "25", reps: "12", done: true },
+          "leg_press_ecc-1": { kg: "30", reps: "10", done: true },
+          "leg_press_ecc-2": { kg: "35", reps: "10", done: true },
+        },
+      },
+    },
+  });
+  const a = app({
+    stored: {
+      [KEY]: stored,
+      [UIKEY]: JSON.stringify({ week: 2, day: 0, view: "training" }),
+    },
+  });
+  assert.match(
+    a.d.getElementById("exercise-leg_press_ecc").textContent,
+    /25 \/ 30 \/ 35 kg\s*× 12 \/ 10 \/ 10 tekrar/,
+  );
+  a.close();
+});
+
+test("weeks and days show real calendar dates and the start date can be changed", () => {
+  const a = app();
+  const opt = a.d.querySelector('#week option[value="1"]').textContent;
+  assert.match(opt, /19–25 Ekim/);
+  assert.match(
+    a.d.querySelector('[data-day="0"]').textContent,
+    /Salı · 20 Eki/,
+  );
+  assert.match(
+    a.d.querySelector('[data-day="2"]').textContent,
+    /Cumartesi · 24 Eki/,
+  );
+  assert.match(a.d.getElementById("session-kicker").textContent, /20 EKİ/);
+
+  const start = a.d.getElementById("start-date");
+  start.value = "2026-11-02";
+  start.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+  assert.equal(a.w.fitnessApp.getData().startDate, "2026-11-02");
+  assert.match(
+    a.d.querySelector('#week option[value="1"]').textContent,
+    /2–8 Kasım/,
+  );
+  assert.match(a.d.querySelector('[data-day="0"]').textContent, /Salı · 3 Kas/);
+  a.close();
+});
+
+test("'Spora gitmedim' is saved per day, shows in tabs, history and the performance card, and can be undone", () => {
+  const a = app();
+  click(a, "#skip-toggle");
+  let s = a.w.fitnessApp.getData().sessions["1-0"];
+  assert.equal(s.skipped, true);
+  assert.equal(s.date, "2026-10-20");
+  assert.match(
+    a.d.querySelector('[data-day="0"]').textContent,
+    /Spora gitmedim/,
+  );
+  assert.match(
+    a.d.getElementById("hero-recent-timeline").textContent,
+    /Spora gitmedim/,
+  );
+
+  click(a, '[data-view="history"]');
+  const text = a.d.getElementById("history-list").textContent;
+  assert.match(text, /Spora gitmedim/);
+  assert.match(text, /Salı/);
+  assert.match(text, /20 Ekim 2026/);
+
+  click(a, '[data-view="training"]');
+  click(a, "#skip-toggle");
+  s = a.w.fitnessApp.getData().sessions["1-0"];
+  assert.equal(s?.skipped, undefined);
+  assert.equal(s?.date, undefined);
+  a.close();
+});
+
+test("performance card lists each day separately with weekday, date and workout", () => {
+  const a = app();
+  const rows = [...a.d.querySelectorAll(".hero-day-row")];
+  assert.ok(rows.length >= 2);
+  for (const r of rows) {
+    assert.ok(r.querySelector(".hero-day-date strong").textContent.length > 0);
+    assert.ok(r.querySelector(".hero-day-info b").textContent.length > 0);
+  }
   a.close();
 });

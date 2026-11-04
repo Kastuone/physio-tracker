@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=7" />
+    <link rel="stylesheet" href="/studio.css?v=8" />
   </head>
   <body data-day="0">
     <!-- Subtle Day-Specific Fitness Background Stage -->
@@ -156,7 +156,10 @@
             <div id="hero-perf-chart" class="hero-perf-chart"></div>
             <div class="hero-recent-section">
               <h3>Son Antrenmanlar</h3>
-              <div id="hero-recent-timeline" class="hero-recent-timeline"></div>
+              <div
+                id="hero-recent-timeline"
+                class="hero-recent-timeline hero-day-list"
+              ></div>
             </div>
           </article>
         </div>
@@ -227,6 +230,20 @@
           <div id="stage-banner" class="stage-banner"></div>
 
           <nav class="day-tabs" id="day-tabs" aria-label="Antrenman günü"></nav>
+          <div class="skip-bar" id="skip-bar">
+            <div class="skip-info">
+              <strong id="skip-date"></strong>
+              <small id="skip-state"></small>
+            </div>
+            <button
+              type="button"
+              id="skip-toggle"
+              class="skip-toggle"
+              aria-pressed="false"
+            >
+              Spora gitmedim
+            </button>
+          </div>
           <div class="mobile-session">
             <span id="mobile-progress">0 / 33 set</span>
             <button class="text-button" id="mobile-start">
@@ -288,8 +305,11 @@
                       placeholder="24 saati aşan şişlik, sıcaklık artışı veya sabah tutukluğu var mı?"
                     ></textarea></label
                   ><label class="checkline"
-                    ><input type="checkbox" id="skipped" />Bu seansı
-                    atladım</label
+                    ><input
+                      type="checkbox"
+                      id="skipped"
+                      autocomplete="off"
+                    />Spora gitmedim (bu günü atladım)</label
                   >
                 </div>
               </details>
@@ -367,8 +387,8 @@
                   hazırlayan en az 2 kademeli ısınma seti uygula.
                 </p>
                 <label class="checkline"
-                  ><input type="checkbox" id="warmup" />15 dk nöromüsküler
-                  hazırlık tamam</label
+                  ><input type="checkbox" id="warmup" autocomplete="off" />15 dk
+                  nöromüsküler hazırlık tamam</label
                 >
                 <details>
                   <summary>Seans sonu &amp; toparlanma</summary>
@@ -377,8 +397,11 @@
                     ~170-210g protein hedefini tamamla. Dizde ödem kontrolü yap.
                   </p>
                   <label class="checkline"
-                    ><input type="checkbox" id="cooldown" />Seans sonu soğuma
-                    &amp; beslenme tamam</label
+                    ><input
+                      type="checkbox"
+                      id="cooldown"
+                      autocomplete="off"
+                    />Seans sonu soğuma &amp; beslenme tamam</label
                   >
                 </details>
               </section>
@@ -405,6 +428,18 @@
             </div>
           </div>
           <div id="program-days"></div>
+          <section class="adaptations start-date-panel">
+            <h2>Takvim: program başlangıcı</h2>
+            <label class="start-date-field"
+              ><span>1. hafta hangi tarihte başladı?</span
+              ><input type="date" id="start-date" autocomplete="off"
+            /></label>
+            <p class="small" id="start-date-note"></p>
+            <p class="small">
+              Haftalar Pazartesi başlar; antrenman günleri Salı, Perşembe ve
+              Cumartesi olarak takvime yerleşir.
+            </p>
+          </section>
           <section class="adaptations">
             <h2>Bu seansın otoregülasyon &amp; klinik uyarlamaları</h2>
             <p id="adaptation-context"></p>
@@ -544,6 +579,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=7"></script>
+    <script type="module" src="/app.js?v=8"></script>
   </body>
 </html>

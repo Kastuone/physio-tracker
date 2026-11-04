@@ -3258,3 +3258,127 @@ body[data-day="2"] .hero-showcase-bg {
     font-size: 12.5px;
   }
 }
+
+/* ===== Takvim, "spora gitmedim" ve gün gün performans/geçmiş görünümü ===== */
+.day-tabs b { display: block; }
+.day-tabs .day-skip-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.16);
+  color: var(--error);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+.day-tabs button.is-skipped b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.skip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: -12px 0 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.skip-info { display: grid; gap: 2px; min-width: 0; }
+.skip-info strong { font-size: 13px; }
+.skip-info small { color: var(--muted); font-size: 11px; }
+.skip-info small:empty { display: none; }
+.skip-toggle {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-soft);
+  font-weight: 700;
+  cursor: pointer;
+}
+.skip-toggle[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.start-date-field { display: grid; gap: 6px; max-width: 280px; }
+.start-date-field span { font-size: 12px; color: var(--muted); }
+
+/* Performans ve Gelişim kartı: her gün ayrı satır */
+.hero-recent-timeline.hero-day-list { margin-top: 0; gap: 6px; padding: 0; }
+.hero-recent-timeline.hero-day-list::before { display: none; }
+.hero-day-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+}
+.hero-day-row:focus-visible { outline: 2px solid #fb7185; outline-offset: 2px; }
+.hero-day-date { display: grid; line-height: 1.2; }
+.hero-day-date strong { color: #fff; font-size: 12px; text-transform: capitalize; }
+.hero-day-date span { color: #a1a1aa; font-size: 10.5px; }
+.hero-day-info { display: grid; min-width: 0; line-height: 1.25; }
+.hero-day-info b { font-size: 11.5px; color: #e4e4e7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-day-info small { font-size: 10px; color: #a1a1aa; }
+.hero-day-stat { display: grid; text-align: right; font-size: 11px; color: #e4e4e7; line-height: 1.2; }
+.hero-day-stat small { font-size: 10px; color: #a1a1aa; }
+.hero-day-skip { color: #fca5a5; font-weight: 700; font-size: 10.5px; }
+.hero-day-row.is-skipped { background: rgba(248, 113, 113, 0.1); }
+:root[data-theme="light"] .hero-day-row { background: rgba(0, 0, 0, 0.04); }
+:root[data-theme="light"] .hero-day-date strong,
+:root[data-theme="light"] .hero-day-info b,
+:root[data-theme="light"] .hero-day-stat { color: var(--ink); }
+.hero-volume-column small { text-align: center; line-height: 1.25; }
+.hero-volume-column small b { display: block; font-weight: 700; color: #e4e4e7; text-transform: capitalize; }
+:root[data-theme="light"] .hero-volume-column small b { color: var(--ink); }
+
+/* Geçmiş: tek sütun, gün gün kartlar */
+#history-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.history-week-head {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin: 18px 0 2px; font-size: 15px;
+}
+.history-week-head span { color: var(--muted); font-size: 11px; font-weight: 500; }
+.history-day { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--paper); }
+.history-day > header { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 14px; align-items: start; margin-bottom: 12px; }
+.history-day-date { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; background: var(--tint); }
+.history-weekday { font-size: 11px; color: var(--accent-soft); font-weight: 700; text-transform: capitalize; }
+.history-day-date strong { font-size: 13px; line-height: 1.25; }
+.history-day-date small { font-size: 10px; color: var(--muted); }
+.history-day-meta h2 { font-size: 15px; margin: 0 0 2px; }
+.history-day-meta .eyebrow { margin: 0; }
+.history-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.history-chip { padding: 2px 9px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
+.history-chip.is-done { color: var(--ink); background: var(--tint); }
+.history-chip.is-skip { color: var(--error); border-color: var(--error); font-weight: 700; }
+.history-day.is-empty { opacity: 0.7; padding: 10px 14px; }
+.history-day.is-empty > header { margin-bottom: 0; }
+.history-day.is-skipped { border-color: var(--error); }
+.history-day .history-rows { display: grid; gap: 0; }
+.history-day .history-exercise { display: grid; grid-template-columns: minmax(150px, 1fr) 2fr; gap: 14px; margin: 0; padding: 9px 0; border-top: 1px solid var(--line-subtle); }
+.history-day .history-exercise h3 { font-size: 12px; margin: 0; padding: 0; }
+.history-sets { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.history-sets b { font-size: 14px; letter-spacing: 0.01em; }
+.history-sets span { font-size: 12px; color: var(--ink); }
+.history-sets small { font-size: 10.5px; color: var(--muted); flex-basis: 100%; }
+@media (max-width: 640px) {
+  .history-day > header { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .history-day-date { grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; }
+  .history-day-date small { grid-column: 1 / -1; }
+  .history-day .history-exercise { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .skip-bar { margin-top: -6px; }
+  .skip-toggle { width: 100%; }
+  .hero-day-row { grid-template-columns: 56px minmax(0, 1fr) auto; }
+}
+.history-day.is-empty > header { grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; }
+.history-day.is-empty .history-day-meta h2 { font-size: 13px; }
+.history-day.is-empty .history-day-meta .eyebrow { display: none; }
+.history-day.is-empty .history-chips { margin-top: 4px; }
+@media (max-width: 640px) {
+  .history-day.is-empty > header { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .history-day.is-empty .history-day-date { grid-column: 1 / -1; }
+}

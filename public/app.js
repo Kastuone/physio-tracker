@@ -5,7 +5,7 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=7";
+} from "./sync-core.js?v=8";
 import {
   DAYS,
   EXERCISES,
@@ -14,9 +14,9 @@ import {
   getStageForWeek,
   postOpWeek,
   prescription,
-} from "./program.js?v=7";
-import { icon } from "./icons.js?v=7";
-import { getExerciseVisual } from "./exercise-visuals.js?v=7";
+} from "./program.js?v=8";
+import { icon } from "./icons.js?v=8";
+import { getExerciseVisual } from "./exercise-visuals.js?v=8";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -236,6 +236,59 @@ function sessionOrderKey(k) {
   const [w, d] = k.split("-").map(Number);
   return w * 3 + d;
 }
+// ---- Takvim: program haftalarını gerçek tarihlere bağlar (Salı / Perşembe / Cumartesi)
+const DAY_OFFSETS = [1, 3, 5];
+const dateOf = (str) => new Date(str + "T12:00:00");
+const isoOf = (d) => d.toLocaleDateString("en-CA");
+function weekMonday(w) {
+  const d = dateOf(data.startDate || empty().startDate);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + (w - 1) * 7);
+  return d;
+}
+function plannedDate(w, day) {
+  const d = weekMonday(w);
+  d.setDate(d.getDate() + DAY_OFFSETS[day]);
+  return d;
+}
+const fmtShort = (d) =>
+  d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+const fmtLong = (d) =>
+  d.toLocaleDateString("tr-TR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+function weekRange(w) {
+  const a = weekMonday(w),
+    b = new Date(a);
+  b.setDate(b.getDate() + 6);
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${a.toLocaleDateString("tr-TR", { month: "long" })}`
+    : `${fmtShort(a)} – ${fmtShort(b)}`;
+}
+// Kayıtlı gerçek tarih varsa onu, yoksa takvimdeki planlı günü gösterir.
+function sessionDate(key, s) {
+  if (s?.date) return { date: dateOf(s.date), planned: false };
+  if (key.startsWith("H")) return { date: null, planned: false };
+  const [w, d] = key.split("-").map(Number);
+  return { date: plannedDate(w, d), planned: true };
+}
+
+function setNumber(ek) {
+  return Number(ek.split("-").at(-1));
+}
+// "25 / 30 / 35 kg × 12 / 10 / 10 tekrar" biçimi: her set ayrı görünür.
+function performanceSets(entries, id) {
+  const unit = EXERCISES[id]?.unitLabel || "tekrar",
+    list = [...entries].sort(([a], [b]) => setNumber(a) - setNumber(b));
+  return {
+    kg: list.map(([, e]) => e.kg ?? "—").join(" / "),
+    reps: list.map(([, e]) => e.reps ?? e.seconds ?? "—").join(" / "),
+    unit,
+  };
+}
+
 function prior(id) {
   const current = ui.week * 3 + ui.day,
     variant = exerciseName(session(), id),
@@ -295,11 +348,11 @@ const performance = (e, id) => {
   return `${e.kg ?? "—"} kg × ${e.reps ?? e.seconds ?? "—"} ${unit}`;
 };
 
-function completedWorkoutSummaries() {
+const shortWeekday = (d) => d.toLocaleDateString("tr-TR", { weekday: "short" });
+// Her kayıtlı gün ayrı bir satır: tamamlanan antrenmanlar + "spora gitmedim" günleri.
+function daySummaries() {
   return Object.entries(data.sessions)
     .map(([key, s]) => {
-      const doneEntries = recorded(s).filter(([, entry]) => entry?.done);
-      if (!doneEntries.length) return null;
       const archive = key.startsWith("H"),
         [week, dayIndex] = (archive ? key.slice(1) : key)
           .split("-")
@@ -308,25 +361,26 @@ function completedWorkoutSummaries() {
           ? ARCHIVE_DAY_TITLES[dayIndex] || DAYS[dayIndex]
           : DAYS[dayIndex];
       if (!dayInfo) return null;
+      const doneEntries = recorded(s).filter(([, entry]) => entry?.done);
+      if (!doneEntries.length && !s.skipped) return null;
       const volume = doneEntries.reduce((sum, [entryKey, entry]) => {
         const id = entryKey.replace(/-\d+$/, "");
         return EXERCISES[id]?.unitLabel === "sn"
           ? sum
           : sum + Number(entry.kg || 0) * Number(entry.reps || 0);
       }, 0);
-      const date = s.date || "";
+      const sd = sessionDate(key, s);
       return {
         key,
-        date,
-        dateLabel: date
-          ? new Date(date + "T12:00:00").toLocaleDateString("tr-TR", {
-              day: "numeric",
-              month: "short",
-            })
-          : week + ". hafta",
-        title: dayInfo.title,
-        day: dayInfo.day,
+        archive,
         week,
+        dayIndex,
+        title: dayInfo.title,
+        dayName: dayInfo.day,
+        code: archive ? "" : dayInfo.code,
+        date: sd.date,
+        iso: sd.date ? isoOf(sd.date) : "",
+        skipped: !!s.skipped,
         volume,
         doneSets: doneEntries.length,
         order: sessionOrderKey(key),
@@ -334,9 +388,13 @@ function completedWorkoutSummaries() {
     })
     .filter(Boolean)
     .sort((a, b) =>
-      a.date !== b.date ? b.date.localeCompare(a.date) : b.order - a.order,
+      a.iso !== b.iso ? b.iso.localeCompare(a.iso) : b.order - a.order,
     );
 }
+const sourceLabel = (item) =>
+  item.archive
+    ? `Önceki blok · ${item.week}. hf`
+    : `${item.week}. hafta · ${item.code}`;
 
 function renderHeroDashboard() {
   if (!$("hero-showcase")) return;
@@ -419,8 +477,8 @@ function renderHeroDashboard() {
     ? `<div class="hero-week-progress" aria-hidden="true"><span style="width:${displayPct}%"></span></div><p>Bu hafta ${weekDoneSets} set tamamlandı.</p>`
     : `<p class="hero-empty-note">Bu hafta henüz tamamlanan set yok.</p>`;
 
-  const completedSessions = completedWorkoutSummaries(),
-    chartSessions = completedSessions
+  const daySessions = daySummaries(),
+    chartSessions = daySessions
       .filter((item) => item.volume > 0)
       .slice(0, 6)
       .reverse();
@@ -434,32 +492,41 @@ function renderHeroDashboard() {
               4,
               Math.round((item.volume / maxVolume) * 100),
             );
-            return `<div class="hero-volume-column" role="listitem" title="${esc(item.dateLabel)} · ${esc(item.title)} · ${item.volume.toLocaleString("tr-TR")} kg × tekrar">
+            const label = item.date
+              ? `<b>${esc(shortWeekday(item.date))}</b><br />${esc(fmtShort(item.date))}`
+              : `<b>${item.week}. hf</b>`;
+            return `<div class="hero-volume-column" role="listitem" title="${esc(item.dateLabel || (item.date ? fmtLong(item.date) : ""))} · ${esc(item.title)} · ${item.volume.toLocaleString("tr-TR")} kg × tekrar">
               <strong>${item.volume.toLocaleString("tr-TR")}</strong>
               <span class="hero-volume-bar"><i style="height:${height}%"></i></span>
-              <small>${esc(item.dateLabel)}</small>
+              <small>${label}</small>
             </div>`;
           })
           .join("")}
       </div>
-      <p class="hero-chart-caption">Tamamlanan tekrar setlerinin kg × tekrar hacmi</p>
+      <p class="hero-chart-caption">Her sütun ayrı bir gün · tamamlanan setlerin kg × tekrar hacmi</p>
     `;
   } else {
     $("hero-perf-chart").innerHTML =
       `<p class="hero-empty-note">Hacim grafiği için tamamlanmış tekrar seti kaydı yok.</p>`;
   }
 
-  const latestSessions = completedSessions.slice(0, 3);
-  $("hero-recent-timeline").innerHTML = latestSessions.length
-    ? latestSessions
-        .map(
-          (item) => `
-            <div class="hero-tl-row" data-view="history" role="button" tabindex="0">
-              <div class="hero-tl-left"><strong>${esc(item.dateLabel)}</strong><small>${esc(item.day)}</small></div>
-              <div class="hero-tl-dot"></div>
-              <div class="hero-tl-right"><span>${item.doneSets} set · ${esc(item.title)}</span></div>
-            </div>`,
-        )
+  $("hero-recent-timeline").innerHTML = daySessions.length
+    ? daySessions
+        .slice(0, 5)
+        .map((item) => {
+          const dayText = item.date
+            ? `<strong>${esc(shortWeekday(item.date))}</strong><span>${esc(fmtShort(item.date))}</span>`
+            : `<strong>${esc(item.dayName)}</strong><span>${item.week}. hf</span>`;
+          const stat =
+            item.skipped && !item.doneSets
+              ? `<span class="hero-day-skip">Spora gitmedim</span>`
+              : `<span><b>${item.doneSets}</b> set</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
+          return `<div class="hero-day-row ${item.skipped && !item.doneSets ? "is-skipped" : ""}" data-view="history" role="button" tabindex="0">
+              <div class="hero-day-date">${dayText}</div>
+              <div class="hero-day-info"><b>${esc(item.title)}</b><small>${esc(sourceLabel(item))}</small></div>
+              <div class="hero-day-stat">${stat}</div>
+            </div>`;
+        })
         .join("")
     : `<p class="hero-empty-note">Henüz tamamlanmış antrenman yok.</p>`;
 }
@@ -470,7 +537,7 @@ function renderWeekSelectors() {
     weekEl.innerHTML = Array.from({ length: maxW }, (_, idx) => {
       const w = idx + 1;
       const st = getStageForWeek(w);
-      return `<option value="${w}" ${w === ui.week ? "selected" : ""}>${w}. hafta (Post-Op ${postOpWeek(w)}. hf · ${st.stage}. Aşama)</option>`;
+      return `<option value="${w}" ${w === ui.week ? "selected" : ""}>${w}. hafta · ${weekRange(w)} (Post-Op ${postOpWeek(w)}. hf · ${st.stage}. Aşama)</option>`;
     }).join("");
     weekEl.value = String(ui.week);
   }
@@ -481,7 +548,7 @@ function renderWeekSelectors() {
       `<option value="">Tüm dönemler</option><option value="H">Önceki Blok (Arşiv Logları)</option>` +
       Array.from({ length: maxW }, (_, idx) => {
         const w = idx + 1;
-        return `<option value="${w}">${w}. hafta (Post-Op ${postOpWeek(w)}. hf)</option>`;
+        return `<option value="${w}">${w}. hafta · ${weekRange(w)} (Post-Op ${postOpWeek(w)}. hf)</option>`;
       }).join("");
     if (
       prevVal === "" ||
@@ -547,7 +614,7 @@ function renderStageBanner() {
 function renderWarmupCard() {
   const s = session();
   const items = WARMUP_PROTOCOL.items;
-  const doneCount = items.filter((it) => s[it.id] || s.warmup).length;
+  const doneCount = items.filter((it) => s[it.id]).length;
   $("warmup-status-badge").textContent =
     doneCount === items.length
       ? "3/3 Tamamlandı ✓"
@@ -559,7 +626,7 @@ function renderWarmupCard() {
     `<p class="warmup-intro">${esc(WARMUP_PROTOCOL.subtitle)}</p><div class="warmup-grid">` +
     items
       .map((it) => {
-        const checked = !!(s[it.id] || s.warmup);
+        const checked = !!s[it.id];
         const vis = getExerciseVisual(it.id);
         return `
           <div class="warmup-item ${checked ? "is-done" : ""}">
@@ -571,7 +638,7 @@ function renderWarmupCard() {
               </div>
               <p>${esc(it.detail)}</p>
               <label class="checkline warmup-check">
-                <input type="checkbox" data-warmup-item="${it.id}" ${checked ? "checked" : ""} />
+                <input type="checkbox" autocomplete="off" data-warmup-item="${it.id}" ${checked ? "checked" : ""} />
                 <span>Tamamlandı</span>
               </label>
             </div>
@@ -604,8 +671,8 @@ function renderExercise(r) {
 
   const lastLabel = last
     ? last.isLegacy
-      ? `ÖNCEKİ BLOK (${last.s.date || `${last.key.slice(1).split("-")[0]}. hf`})`
-      : `SON SEANS (${last.key.split("-")[0]}. hafta)`
+      ? `ÖNCEKİ BLOK (${last.s.date ? fmtShort(dateOf(last.s.date)) : `${last.key.slice(1).split("-")[0]}. hf`})`
+      : `SON SEANS (${last.s.date ? fmtShort(dateOf(last.s.date)) + " · " : ""}${last.key.split("-")[0]}. hafta)`
     : "";
 
   return `<details class="exercise" id="exercise-${r.id}" data-exercise="${r.id}" ${ui.open.includes(r.id) ? "open" : ""}>
@@ -643,7 +710,10 @@ function renderExercise(r) {
       </div>
       <p class="previous-line">${
         last
-          ? `<span>${esc(lastLabel)}</span> <strong>${esc(performance(last.entries[0][1], r.id))}</strong> <small>${last.entries.length} set kaydı mevcut</small>`
+          ? (() => {
+              const ps = performanceSets(last.entries, r.id);
+              return `<span>${esc(lastLabel)}</span> <strong>${esc(ps.kg)} kg</strong> <small>× ${esc(ps.reps)} ${esc(ps.unit)} · ${last.entries.length} set</small>`;
+            })()
           : `<span>İLK REFERANSIN</span> Bu hareket için tamamlanmış önceki set yok.`
       }</p>
       <div class="set-table" role="group" aria-label="${esc(exerciseName(s, r.id))} setleri">
@@ -756,6 +826,21 @@ function updateProgress() {
   renderHeroDashboard();
 }
 
+function renderSkipBar() {
+  const s = session(),
+    planned = plannedDate(ui.week, ui.day),
+    skipped = !!s.skipped,
+    actual = s.date && s.date !== isoOf(planned) ? dateOf(s.date) : null;
+  $("skip-date").textContent =
+    fmtLong(planned) + (actual ? ` · Kayıtlı tarih: ${fmtShort(actual)}` : "");
+  $("skip-state").textContent = skipped
+    ? "Bu gün 'spora gitmedim' olarak kayıtlı. Girdiğin setler silinmez."
+    : "";
+  const b = $("skip-toggle");
+  b.textContent = skipped ? "Spora gitmedim ✓ · geri al" : "Spora gitmedim";
+  b.setAttribute("aria-pressed", String(skipped));
+}
+
 function renderTraining() {
   const s = session(),
     day = DAYS[ui.day],
@@ -766,24 +851,28 @@ function renderTraining() {
   renderWarmupCard();
 
   $("session-kicker").textContent =
-    `${ui.week}. HAFTA (POST-OP ${postOpWeek(ui.week)}. HF · ${stage.stage}. AŞAMA) / ${day.day.toLocaleUpperCase("tr")} (${day.code})`;
+    `${ui.week}. HAFTA · ${weekRange(ui.week)} (POST-OP ${postOpWeek(ui.week)}. HF · ${stage.stage}. AŞAMA) / ${day.day} ${fmtShort(plannedDate(ui.week, ui.day))} (${day.code})`.toLocaleUpperCase(
+      "tr",
+    );
   const parts = day.title.split(" & ");
   $("workout-title").innerHTML =
     parts.length > 1
       ? `${parts[0]} <span>&amp; ${parts[1]}.</span>`
       : `${esc(day.title)}`;
   $("workout-subtitle").textContent = day.focus;
-  $("day-tabs").innerHTML = DAYS.map(
-    (d, i) =>
-      `<button data-day="${i}" aria-pressed="${i === ui.day}"><span class="day-number">0${i + 1} · ${d.code}</span><span><b>${d.day}</b><small>${d.title}</small></span></button>`,
-  ).join("");
+  $("day-tabs").innerHTML = DAYS.map((d, i) => {
+    const skipped = !!data.sessions[`${ui.week}-${i}`]?.skipped;
+    return `<button data-day="${i}" aria-pressed="${i === ui.day}" class="${skipped ? "is-skipped" : ""}"><span class="day-number">0${i + 1} · ${d.code}</span><span><b>${d.day} · ${fmtShort(plannedDate(ui.week, i))}</b><small>${d.title}</small>${skipped ? '<em class="day-skip-tag">Spora gitmedim</em>' : ""}</span></button>`;
+  }).join("");
+  renderSkipBar();
   $("exercise-list").innerHTML = prescription(data, ui.week, ui.day)
     .map(renderExercise)
     .join("");
   for (const field of ["date", "note", "next", "bike"])
     $(field).value = s[field] || "";
-  for (const field of ["skipped", "warmup", "cooldown"])
-    $(field).checked = !!s[field];
+  for (const field of ["skipped", "cooldown"]) $(field).checked = !!s[field];
+  // Isınma kutusu yalnızca 3 ısınma adımının üçü de işaretliyse dolu görünür.
+  $("warmup").checked = WARMUP_PROTOCOL.items.every((it) => s[it.id]);
   updateProgress();
 }
 
@@ -815,6 +904,9 @@ function renderProgram() {
 
   $("adaptation-context").textContent =
     `${ui.week}. hafta (Post-Op ${postOpWeek(ui.week)}. hafta · ${stage.stage}. Aşama) · ${DAYS[ui.day].day}. Seçili hafta ve günün otoregülasyon ayarları.`;
+  $("start-date").value = data.startDate || "";
+  $("start-date-note").textContent =
+    `1. hafta: ${weekRange(1)} · ${ui.week}. hafta: ${weekRange(ui.week)}`;
   $("ready-wrap").hidden = false;
   $("ready").checked = !!data.weeks[ui.week];
   $("physio-wrap").hidden = false;
@@ -899,24 +991,20 @@ function renderProgram() {
 
 function renderHistory() {
   renderWeekSelectors();
-  const all = Object.entries(data.sessions).filter(
-      ([, s]) =>
-        recorded(s).length ||
-        s.note ||
-        s.next ||
-        s.skipped ||
-        s.date ||
-        s.bike ||
-        s.warmup ||
-        s.cooldown,
-    ),
+  const hasContent = (s) =>
+    recorded(s).length || s.note || s.next || s.skipped || s.date || s.bike;
+  const all = Object.entries(data.sessions).filter(([, s]) => hasContent(s)),
     done = all.flatMap(([, s]) => recorded(s)).filter(([, e]) => e.done),
     volume = done.reduce(
       (n, [, e]) => n + Number(e.kg || 0) * Number(e.reps || 0),
       0,
-    );
+    ),
+    skippedDays = all.filter(([, s]) => s.skipped).length;
   $("history-stats").innerHTML =
-    `<div><strong>${all.length}</strong><span>kayıtlı seans</span></div><div><strong>${done.length}</strong><span>tamamlanan set</span></div><div><strong>${volume.toLocaleString("tr-TR")}</strong><span>kg · toplam hacim (kg × tekrar)</span></div>`;
+    `<div><strong>${all.length}</strong><span>kayıtlı seans</span></div><div><strong>${done.length}</strong><span>tamamlanan set</span></div><div><strong>${volume.toLocaleString("tr-TR")}</strong><span>kg · toplam hacim (kg × tekrar)</span></div>` +
+    (skippedDays
+      ? `<div><strong>${skippedDays}</strong><span>spora gitmediğim gün</span></div>`
+      : "");
 
   const filter = $("history-exercise").value,
     week = $("history-week").value;
@@ -929,78 +1017,127 @@ function renderHistory() {
     return false;
   };
 
-  const list = all
+  const items = all
     .filter(([k, s]) => {
       const weekOk =
         !week || (week === "H" ? k.startsWith("H") : k.startsWith(week + "-"));
       const exOk = !filter || recorded(s).some(([ek]) => matchesFilter(ek));
       return weekOk && exOk;
     })
-    .sort(([a, s], [b, t]) => {
-      const da = s.date || "";
-      const db = t.date || "";
-      if (da !== db) return db.localeCompare(da);
-      return sessionOrderKey(b) - sessionOrderKey(a);
+    .map(([k, s]) => ({ k, s, empty: false }));
+
+  // Takvimde geçmiş olup hiç kaydı olmayan günler: "Kayıt yok" olarak görünür.
+  if (!filter && week !== "H") {
+    const today = isoOf(new Date()),
+      maxW = Math.max(data.maxWeek || DEFAULT_MAX_WEEK, 4);
+    for (let w = 1; w <= maxW; w++) {
+      if (week && Number(week) !== w) continue;
+      for (let d = 0; d < 3; d++) {
+        const k = `${w}-${d}`;
+        if (data.sessions[k] && hasContent(data.sessions[k])) continue;
+        if (isoOf(plannedDate(w, d)) < today)
+          items.push({ k, s: {}, empty: true });
+      }
+    }
+  }
+
+  const info = ({ k, s }) => {
+    const archive = k.startsWith("H"),
+      [w, d] = (archive ? k.slice(1) : k).split("-").map(Number),
+      sd = sessionDate(k, s);
+    return {
+      archive,
+      w,
+      d,
+      dayInfo: archive ? ARCHIVE_DAY_TITLES[d] || DAYS[d] : DAYS[d],
+      date: sd.date,
+      planned: sd.planned,
+      iso: sd.date ? isoOf(sd.date) : "",
+      order: sessionOrderKey(k),
+    };
+  };
+  const rows = items
+    .map((it) => ({ ...it, i: info(it) }))
+    .sort((a, b) => {
+      const ra = a.i.archive ? -1 : a.i.w,
+        rb = b.i.archive ? -1 : b.i.w;
+      if (ra !== rb) return rb - ra;
+      if (a.i.iso !== b.i.iso) return b.i.iso.localeCompare(a.i.iso);
+      return b.i.order - a.i.order;
     });
 
-  $("history-list").innerHTML = list.length
-    ? list
-        .map(([k, s]) => {
-          const isArchive = k.startsWith("H");
-          const [w, d] = (isArchive ? k.slice(1) : k).split("-").map(Number);
-          const dayInfo = isArchive
-            ? ARCHIVE_DAY_TITLES[d] || DAYS[d]
-            : DAYS[d];
-          const rows = recorded(s).filter(([ek]) => matchesFilter(ek));
-          const kicker = isArchive
-            ? `ÖNCEKİ BLOK ARŞİVİ · ${w}. HAFTA / ${dayInfo.day.toLocaleUpperCase("tr")}`
-            : `${w}. HAFTA (POST-OP ${postOpWeek(w)}. HF) / ${dayInfo.day.toLocaleUpperCase("tr")}`;
+  const card = ({ k, s, empty, i }) => {
+    const { archive, w, d, dayInfo, date, planned } = i;
+    const setRows = recorded(s).filter(([ek]) => matchesFilter(ek)),
+      doneCount = setRows.filter(([, e]) => e.done).length,
+      draftCount = setRows.length - doneCount;
+    const dateHtml = date
+      ? `<span class="history-weekday">${esc(date.toLocaleDateString("tr-TR", { weekday: "long" }))}</span><strong>${esc(date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }))}</strong>${planned ? "<small>takvimdeki gün</small>" : ""}`
+      : `<span class="history-weekday">${esc(dayInfo.day)}</span><strong>Tarih girilmedi</strong>`;
+    const chips = [
+      s.skipped
+        ? '<span class="history-chip is-skip">Spora gitmedim</span>'
+        : "",
+      doneCount
+        ? `<span class="history-chip is-done">✓ ${doneCount} set tamam</span>`
+        : "",
+      draftCount
+        ? `<span class="history-chip">${draftCount} taslak set</span>`
+        : "",
+      empty ? '<span class="history-chip is-empty">Kayıt yok</span>' : "",
+      s.bike
+        ? `<span class="history-chip">Bisiklet ${esc(s.bike)} dk</span>`
+        : "",
+    ].join("");
+    const exercises = [
+      ...new Set(setRows.map(([ek]) => ek.replace(/-\d+$/, ""))),
+    ]
+      .map((id) => {
+        const mine = setRows.filter(([ek]) => ek.startsWith(id + "-")),
+          ps = performanceSets(mine, id),
+          rirs = [...mine]
+            .sort(([a], [b]) => setNumber(a) - setNumber(b))
+            .map(([, e]) => e.rir ?? "—")
+            .join(" / "),
+          doneHere = mine.filter(([, e]) => e.done).length;
+        return `<div class="history-exercise"><h3>${esc(exerciseName(s, id))}</h3><div class="history-sets"><b>${esc(ps.kg)} kg</b> <span>× ${esc(ps.reps)} ${esc(ps.unit)}</span><small>${mine.length} set${doneHere === mine.length ? " ✓" : ` · ${doneHere} tamam, ${mine.length - doneHere} taslak`}${rirs.replace(/[— /]/g, "") ? " · RIR " + esc(rirs) : ""}</small></div></div>`;
+      })
+      .join("");
+    return `<article class="history-session history-day ${archive ? "is-archived-session" : ""} ${s.skipped ? "is-skipped" : ""} ${empty ? "is-empty" : ""}">
+      <header>
+        <div class="history-day-date">${dateHtml}</div>
+        <div class="history-day-meta">
+          <h2>${esc(dayInfo.title)}</h2>
+          <p class="eyebrow">${archive ? `Önceki blok · ${w}. hafta` : `${w}. hafta · ${dayInfo.code}`}</p>
+          <div class="history-chips">${chips}</div>
+        </div>
+        ${
+          !archive
+            ? `<button class="text-button" data-history-open="${k}">${empty ? "Günü aç ↗" : "Kaydı aç ↗"}</button>`
+            : `<span class="archive-pill">Kayıtlı Log Arşivi</span>`
+        }
+      </header>
+      ${exercises ? `<div class="history-rows">${exercises}</div>` : ""}
+      ${s.note ? `<p class="history-note">${esc(s.note)}</p>` : ""}
+      ${s.next ? `<p class="history-note">Ertesi sabah: ${esc(s.next)}</p>` : ""}
+    </article>`;
+  };
 
-          return `<article class="history-session ${isArchive ? "is-archived-session" : ""}">
-            <header>
-              <div>
-                <p class="eyebrow">${esc(kicker)}</p>
-                <h2>${esc(dayInfo.title)}</h2>
-                <p>${
-                  s.date
-                    ? esc(
-                        new Date(s.date + "T12:00:00").toLocaleDateString(
-                          "tr-TR",
-                          {
-                            day: "numeric",
-                            month: "long",
-                            year: "numeric",
-                          },
-                        ),
-                      )
-                    : "Tarih girilmedi"
-                }${s.skipped ? " · Atlanan seans" : ""}${s.bike ? ` · Bisiklet: ${esc(s.bike)} dk` : ""}</p>
-              </div>
-              ${
-                !isArchive
-                  ? `<button class="text-button" data-history-open="${k}">Kaydı aç ↗</button>`
-                  : `<span class="archive-pill">Kayıtlı Log Arşivi</span>`
-              }
-            </header>
-            <div class="history-rows">${[
-              ...new Set(rows.map(([ek]) => ek.replace(/-\d+$/, ""))),
-            ]
-              .map(
-                (id) =>
-                  `<div class="history-exercise"><h3>${esc(exerciseName(s, id))}</h3><div>${rows
-                    .filter(([ek]) => ek.startsWith(id + "-"))
-                    .map(
-                      ([ek, e]) =>
-                        `<span class="history-set ${e.done ? "completed" : ""}"><small>${Number(ek.split("-").at(-1)) + 1}.</small> ${esc(performance(e, id))} <small>${e.done ? "✓" : "taslak"}${e.rir ? " · RIR " + esc(e.rir) : ""}</small></span>`,
-                    )
-                    .join("")}</div></div>`,
-              )
-              .join("")}</div>
-            ${s.note ? `<p class="history-note">${esc(s.note)}</p>` : ""}
-            ${s.next ? `<p class="history-note">Ertesi sabah: ${esc(s.next)}</p>` : ""}
-          </article>`;
-        })
-        .join("")
+  let html = "",
+    lastGroup = null;
+  for (const row of rows) {
+    const group = row.i.archive ? "H" : row.i.w;
+    if (group !== lastGroup) {
+      lastGroup = group;
+      html +=
+        group === "H"
+          ? `<h2 class="history-week-head">Önceki blok (arşiv)</h2>`
+          : `<h2 class="history-week-head">${group}. hafta · ${esc(weekRange(group))} <span>Post-Op ${postOpWeek(group)}. hf</span></h2>`;
+    }
+    html += card(row);
+  }
+  $("history-list").innerHTML = rows.length
+    ? html
     : `<div class="empty-state"><span class="empty-mark">/</span><p class="eyebrow">${all.length ? "BU FİLTREDE KAYIT YOK" : "HENÜZ BİR KAYIT YOK"}</p><h2>İlk set, ilk iz.</h2><p>Girdiğin setler burada görünür. Tamamlanmamış girişlerin de taslak olarak saklanır.</p><button class="primary" data-view="training">Antrenmana dön ↗</button></div>`;
 }
 
@@ -1130,7 +1267,7 @@ function confirm(message) {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   const target = e.target.closest(
-    '[role="button"][data-hero-jump], .hero-tl-row[role="button"]',
+    '[role="button"][data-hero-jump], .hero-day-row[role="button"]',
   );
   if (!target) return;
   e.preventDefault();
@@ -1153,7 +1290,7 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  const tlRow = e.target.closest(".hero-tl-row[data-view]");
+  const tlRow = e.target.closest(".hero-day-row[data-view]");
   if (tlRow) {
     showView(tlRow.dataset.view);
     return;
@@ -1166,6 +1303,30 @@ document.addEventListener("click", async (e) => {
     applyTheme();
     saveUI();
     toast(ui.theme === "dark" ? "Koyu tema aktif." : "Açık tema aktif.");
+    return;
+  }
+  if (b.id === "skip-toggle") {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const was = !!session().skipped,
+      planned = isoOf(plannedDate(ui.week, ui.day));
+    mutate((s) => {
+      if (was) {
+        delete s.skipped;
+        if (s.date === planned && !recorded(s).length) delete s.date;
+      } else {
+        s.skipped = true;
+        if (!s.date) s.date = planned;
+      }
+    });
+    render();
+    toast(
+      was
+        ? "Spora gitmedim işareti kaldırıldı."
+        : "Bu gün 'spora gitmedim' olarak kaydedildi.",
+    );
     return;
   }
   if (b.id === "add-week" || b.id === "program-add-week") {
@@ -1279,8 +1440,9 @@ document.addEventListener("change", (e) => {
     mutate((s) => {
       if (t.checked) s[itemId] = true;
       else delete s[itemId];
-      const allDone = WARMUP_PROTOCOL.items.every((it) => s[it.id]);
-      if (allDone) s.warmup = true;
+      // Eski "warmup" bayrağı yalnızca 3 adım da tamamsa açık kalır.
+      if (WARMUP_PROTOCOL.items.every((it) => s[it.id])) s.warmup = true;
+      else delete s.warmup;
     });
     renderTraining();
     return;
@@ -1386,7 +1548,6 @@ for (const f of [
   "next",
   "bike",
   "skipped",
-  "warmup",
   "cooldown",
   "physio",
   "reduce",
@@ -1398,8 +1559,37 @@ for (const f of [
         (s[f] =
           e.target.type === "checkbox" ? e.target.checked : e.target.value),
     );
-    if (["physio", "reduce", "warmup"].includes(f)) render();
+    if (["physio", "reduce", "skipped"].includes(f)) render();
   });
+
+// "Isınma tamam" kutusu: işaretlenince 3 adımı da işaretler, kaldırılınca üçünü de temizler.
+$("warmup").addEventListener("input", (e) => {
+  if (blocked) return;
+  const on = e.target.checked;
+  mutate((s) => {
+    for (const it of WARMUP_PROTOCOL.items) {
+      if (on) s[it.id] = true;
+      else delete s[it.id];
+    }
+    if (on) s.warmup = true;
+    else delete s.warmup;
+  });
+  render();
+});
+
+// Program başlangıç tarihi: takvim tarihleri buradan hesaplanır.
+$("start-date").addEventListener("change", (e) => {
+  if (blocked) return;
+  const v = e.target.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    e.target.value = data.startDate;
+    return;
+  }
+  data.startDate = v;
+  persist();
+  render();
+  toast("Program başlangıç tarihi güncellendi.");
+});
 
 $("ready").addEventListener("change", (e) => {
   if (blocked) return;
@@ -1577,6 +1767,10 @@ window.addEventListener("storage", (e) => {
     status("Başka sekmede değişti", "error");
     render();
   }
+});
+
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) render();
 });
 
 window.addEventListener("beforeunload", (e) => {

@@ -25,6 +25,7 @@ async function setup({
   remote = core.empty(),
   onPut,
   applyFail = false,
+  timers,
 } = {}) {
   const dom = new JSDOM(html, {
       url: "https://test.invalid",
@@ -38,7 +39,10 @@ async function setup({
     statuses = [];
   w.localStorage.setItem("fitness-cloud-base-v1", JSON.stringify(base));
   w.__core = core;
-  w.setTimeout = () => 1;
+  w.setTimeout = (fn, ms) => {
+    timers?.push(ms);
+    return 1;
+  };
   w.clearTimeout = () => {};
   w.setInterval = () => 1;
   w.AbortController = AbortController;
@@ -162,5 +166,25 @@ test("repeated ETag conflicts are bounded and do not overwrite server", async ()
     false,
   );
   assert.deepEqual(a.server(), core.empty());
+  a.close();
+});
+
+test("a transient network failure schedules an automatic retry instead of waiting forever", async () => {
+  const timers = [];
+  const a = await setup({ onPut: () => 503, timers });
+  assert.equal(a.statuses.at(-1).state, "error");
+  assert.ok(timers.includes(4000), "retry should be scheduled with backoff");
+  assert.match(
+    a.w.document.getElementById("cloud-status").textContent,
+    /otomatik yeniden denenecek/,
+  );
+  a.close();
+});
+
+test("an expired session asks for login and does not retry in a loop", async () => {
+  const timers = [];
+  const a = await setup({ onPut: () => 401, timers });
+  assert.equal(a.statuses.at(-1).text, "Giriş gerekli");
+  assert.equal(timers.includes(4000), false);
   a.close();
 });
