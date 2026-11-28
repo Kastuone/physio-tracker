@@ -2,8 +2,12 @@ const EXERCISE_VISUALS = {
   // Warmup drills
   warmup_bike: {
     turkishTitle: "Kondisyon Bisikleti (Yüksek Kadans)",
-    equipment: "Dikey / Yatay Kondisyon Bisikleti · Seviye 4",
-    cues: ["10-12 dk kesintisiz", "Düşük direnç (Seviye 4)", "Sinovyal sıvı aktivasyonu"],
+    equipment: "Dikey / Yatay Kondisyon Bisikleti · Seviye 4–5",
+    cues: [
+      "5 dk (17. hf+) / 10-12 dk (1. Aşama)",
+      "Akıcı orta-yüksek kadans",
+      "Sinovyal sıvı aktivasyonu",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <g stroke="var(--vis-grid, rgba(225,29,72,0.12))" stroke-width="1">
@@ -24,14 +28,50 @@ const EXERCISE_VISUALS = {
       <!-- Rotation Arrow -->
       <path d="M225 78 A24 24 0 1 1 225 112" fill="none" stroke="#e11d48" stroke-width="2.5"/>
       <polygon points="225,116 219,108 229,108" fill="#e11d48"/>
-      <text x="235" y="52" fill="#f4f4f6" font-size="10" font-weight="700">SEVİYE 4 · 10-12 DK</text>
-      <text x="235" y="68" fill="#fb7185" font-size="9" font-weight="600">Yüksek Kadans / Akıcı</text>
+      <text x="235" y="52" fill="#f4f4f6" font-size="10" font-weight="700">SEVİYE 4-5 · AKICI</text>
+      <text x="235" y="68" fill="#fb7185" font-size="9" font-weight="600">Yüksek Kadans / Yağlama</text>
+    </svg>`,
+  },
+  warmup_reverse_walk: {
+    turkishTitle: "Eğimli Geri Yürüyüş (Koşu Bandı · VMO Aktivasyonu)",
+    equipment: "Koşu Bandı · %5–10 Eğim · 2.5–3.5 km/s",
+    cues: [
+      "5 dk kesintisiz geri yürüyüş",
+      "Parmak ucundan topuğa bas, dizi tam kilitle",
+      "Sıfır darbe · Yüksek VMO kan akışı",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <!-- Inclined treadmill deck -->
+      <line x1="25" y1="118" x2="165" y2="96" stroke="#71717a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="158" y1="96" x2="168" y2="38" stroke="#52525b" stroke-width="4" stroke-linecap="round"/>
+      <line x1="168" y1="38" x2="148" y2="42" stroke="#a1a1aa" stroke-width="4" stroke-linecap="round"/>
+      <!-- Athlete facing right, stepping backward (left) -->
+      <circle cx="98" cy="28" r="8" fill="#e4e4e7"/>
+      <line x1="98" y1="38" x2="94" y2="72" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+      <!-- Light hand support on rail -->
+      <line x1="96" y1="48" x2="148" y2="54" stroke="#71717a" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- Extended backward pushing leg (highlighted VMO/Quad) -->
+      <line x1="94" y1="72" x2="66" y2="110" stroke="#e11d48" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="80" cy="91" r="4.5" fill="#fb7185"/>
+      <!-- Front trailing leg -->
+      <path d="M94 72 L112 86 L108 104" fill="none" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Backward direction arrow -->
+      <line x1="76" y1="46" x2="36" y2="46" stroke="#e11d48" stroke-width="2.5"/>
+      <polygon points="30,46 39,41 39,51" fill="#e11d48"/>
+      <text x="180" y="44" fill="#f4f4f6" font-size="10" font-weight="700">EĞİMLİ GERİ YÜRÜYÜŞ</text>
+      <text x="180" y="61" fill="#fb7185" font-size="9" font-weight="600">5 dk · %5–10 Eğim · 2.5-3.5 km/s</text>
+      <text x="180" y="78" fill="#a1a1aa" font-size="9">VMO &amp; Tam Ekstansiyon (0°)</text>
     </svg>`,
   },
   warmup_slr: {
     turkishTitle: "Ayak Bileği Ağırlıklı Düz Bacak Kaldırma (SLR)",
     equipment: "Minder + 3 kg Ayak Bileği Ağırlığı",
-    cues: ["Diz tam kilitli (0°)", "Tepe noktada 2 sn tutuş", "2 set × 12 tekrar"],
+    cues: [
+      "Diz tam kilitli (0°)",
+      "Tepe noktada 2 sn tutuş",
+      "2 set × 12 tekrar",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="112" x2="300" y2="112" stroke="#3f3f46" stroke-width="3"/>
@@ -53,7 +93,11 @@ const EXERCISE_VISUALS = {
   warmup_bridge: {
     turkishTitle: "Çift / Tek Bacak Kalça Köprüsü (Glute Bridge)",
     equipment: "Minder (Vücut Ağırlığı · İzometrik Tutuş)",
-    cues: ["Kalça ve arka bacak sıkılı", "2 set × 15 sn tutuş", "Bel çukurlaştırılmaz"],
+    cues: [
+      "Kalça ve arka bacak sıkılı",
+      "2 set × 15 sn tutuş",
+      "Bel çukurlaştırılmaz",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="112" x2="300" y2="112" stroke="#3f3f46" stroke-width="3"/>
@@ -67,15 +111,294 @@ const EXERCISE_VISUALS = {
       <line x1="155" y1="98" x2="155" y2="78" stroke="#fb7185" stroke-width="2.5"/>
       <polygon points="155,73 150,81 160,81" fill="#fb7185"/>
       <text x="25" y="34" fill="#f4f4f6" font-size="10" font-weight="700">GLUTE BRIDGE (KALÇA KÖPRÜSÜ)</text>
-      <text x="25" y="50" fill="#fb7185" font-size="9" font-weight="600">2 × 15 sn Tutuş · Hamstring & Kalça Ateşleme</text>
+      <text x="25" y="50" fill="#fb7185" font-size="9" font-weight="600">2 × 15 sn Tutuş · Hamstring &amp; Kalça Ateşleme</text>
     </svg>`,
   },
 
-  // DAY A (SALI)
+  // Early Stage 3 Drills (Doctor-Approved · Stage 2)
+  early_s3_footwork: {
+    turkishTitle: "Düşük Tempolu Çok Yönlü Ayak İşi",
+    equipment: "Düz Zemin / 2 Koni · %50–60 Kontrollü Tempo",
+    cues: [
+      "Kontrollü yan adım (lateral shuffle)",
+      "Hafif çapraz adım (carioca)",
+      "Geniş kavisli 8 çizerek koşu",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <!-- Figure-of-8 smooth path -->
+      <path d="M55 70 C55 32 108 32 108 70 C108 108 162 108 162 70 C162 32 108 32 108 70 C108 108 55 108 55 70 Z" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <!-- Cones -->
+      <polygon points="75,78 82,62 89,78" fill="#fb7185"/>
+      <polygon points="128,78 135,62 142,78" fill="#fb7185"/>
+      <text x="180" y="46" fill="#f4f4f6" font-size="10" font-weight="700">ÇOK YÖNLÜ AYAK İŞİ</text>
+      <text x="180" y="63" fill="#fb7185" font-size="9" font-weight="600">Yan Adım · Carioca · Geniş 8</text>
+      <text x="180" y="80" fill="#a1a1aa" font-size="9">Keskin dönme yok · %50-60 tempo</text>
+    </svg>`,
+  },
+  early_s3_pogo: {
+    turkishTitle: "Hafif Çift Bacak Pogo Sıçramaları",
+    equipment: "Düz Zemin · İp Atlar Gibi Ritmik Yaylanma",
+    cues: [
+      "3 × 15–20 hafif zemin teması",
+      "Yerden çok yükselmeden sessiz basış",
+      "Dizler hafif yaylanır, içe kaçmaz",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="120" x2="165" y2="120" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Athlete hopping lightly -->
+      <circle cx="92" cy="24" r="7" fill="#e4e4e7"/>
+      <line x1="92" y1="34" x2="92" y2="68" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+      <line x1="86" y1="68" x2="84" y2="104" stroke="#e11d48" stroke-width="5.5" stroke-linecap="round"/>
+      <line x1="98" y1="68" x2="100" y2="104" stroke="#e11d48" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- Bounce waves -->
+      <path d="M52 114 Q62 92 72 114" fill="none" stroke="#fb7185" stroke-width="2"/>
+      <path d="M112 114 Q122 92 132 114" fill="none" stroke="#fb7185" stroke-width="2"/>
+      <text x="176" y="46" fill="#f4f4f6" font-size="10" font-weight="700">ÇİFT BACAK POGO</text>
+      <text x="176" y="63" fill="#fb7185" font-size="9" font-weight="600">3 × 15–20 Ritmik Yaylanma</text>
+      <text x="176" y="80" fill="#a1a1aa" font-size="9">Alçak, sessiz ve simetrik basış</text>
+    </svg>`,
+  },
+  early_s3_wall_pass: {
+    turkishTitle: "Duvara Sabit Ayak İçi Pas Dokunuşları",
+    equipment: "Futbol Topu + Düz Duvar (2–3 Metre Mesafe)",
+    cues: [
+      "2 × 20 hafif kontrollü dokunuş",
+      "Sert vuruş ve top üstüne basma YOK",
+      "Ayağa top hissini güvenle geri tanıt",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="120" x2="165" y2="120" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Wall -->
+      <rect x="150" y="34" width="10" height="86" rx="2" fill="#52525b"/>
+      <!-- Athlete standing & tapping ball -->
+      <circle cx="62" cy="30" r="7" fill="#e4e4e7"/>
+      <line x1="62" y1="40" x2="62" y2="76" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+      <line x1="60" y1="76" x2="54" y2="118" stroke="#71717a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="64" y1="76" x2="84" y2="112" stroke="#e11d48" stroke-width="6" stroke-linecap="round"/>
+      <!-- Ball & pass arrows -->
+      <circle cx="116" cy="112" r="8" fill="#f4f4f6" stroke="#e11d48" stroke-width="2"/>
+      <line x1="94" y1="98" x2="142" y2="98" stroke="#e11d48" stroke-width="2"/>
+      <polygon points="146,98 138,94 138,102" fill="#e11d48"/>
+      <line x1="142" y1="88" x2="98" y2="88" stroke="#fb7185" stroke-width="2" stroke-dasharray="3 2"/>
+      <polygon points="94,88 102,84 102,92" fill="#fb7185"/>
+      <text x="176" y="46" fill="#f4f4f6" font-size="10" font-weight="700">DUVARA SABİT PAS</text>
+      <text x="176" y="63" fill="#fb7185" font-size="9" font-weight="600">2 × 20 Hafif Ayak İçi Dokunuş</text>
+      <text x="176" y="80" fill="#a1a1aa" font-size="9">Topu ezme &amp; sert vuruş kapalı</text>
+    </svg>`,
+  },
+
+  // =========================================================
+  // STAGE 2+ (WEEK 7+ · POST-OP 17+) NEW LOWER-BODY VISUALS
+  // =========================================================
+
+  uni_leg_press: {
+    turkishTitle: "Tek Bacak Leg Press (0°–90° · %80+ LSI Simetri)",
+    equipment: "45° veya Yatay Leg Press · Önce Sağ Bacak İzole",
+    cues: [
+      "Önce ameliyatlı sağ bacakla 8–10 tekrar",
+      "Sol bacağı sağın kilo ve tekrarında kes",
+      "3 sn kontrollü iniş · Max 90° diz açısı",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="40" y1="118" x2="120" y2="118" stroke="#52525b" stroke-width="4"/>
+      <line x1="45" y1="118" x2="25" y2="68" stroke="#71717a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="115" y1="118" x2="245" y2="28" stroke="#3f3f46" stroke-width="3" stroke-dasharray="5 3"/>
+      <line x1="162" y1="45" x2="195" y2="92" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round"/>
+      <rect x="182" y="42" width="38" height="24" rx="4" transform="rotate(-35 182 42)" fill="#27272a" stroke="#e11d48" stroke-width="2"/>
+      <circle cx="38" cy="58" r="8" fill="#e4e4e7"/>
+      <line x1="42" y1="68" x2="72" y2="110" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <!-- Single highlighted working leg -->
+      <path d="M72 110 L118 68 L172 72" fill="none" stroke="#e11d48" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="118" cy="68" r="5" fill="#fb7185"/>
+      <text x="190" y="108" fill="#f4f4f6" font-size="10" font-weight="700">TEK BACAK LEG PRESS</text>
+      <text x="190" y="124" fill="#fb7185" font-size="9" font-weight="600">Önce Sağ · %80+ LSI Hedefi</text>
+    </svg>`,
+  },
+  bulgarian_split_squat: {
+    turkishTitle: "Bulgarian Split Squat (Arka Ayak Sehpada)",
+    equipment: "Düz Sehpa + Çift Dambıl (veya Vücut Ağırlığı)",
+    cues: [
+      "Ön diz kapağı 2. ayak parmağı hizasında",
+      "3 sn kontrollü iniş · Pelvik düşme yok",
+      "Önce sağ bacak · Sıfır dinamik valgus",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Rear bench -->
+      <rect x="28" y="88" width="34" height="34" rx="3" fill="#1f1f26" stroke="#71717a" stroke-width="2"/>
+      <!-- Athlete in split squat -->
+      <circle cx="106" cy="24" r="8" fill="#e4e4e7"/>
+      <line x1="104" y1="34" x2="96" y2="74" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+      <!-- Front working leg (right) -->
+      <path d="M96 74 L132 82 L130 120" fill="none" stroke="#e11d48" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Rear leg on bench -->
+      <path d="M96 74 L74 102 L48 88" fill="none" stroke="#52525b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Dumbbell in hand -->
+      <line x1="100" y1="44" x2="100" y2="86" stroke="#f4f4f6" stroke-width="4" stroke-linecap="round"/>
+      <rect x="92" y="84" width="16" height="7" rx="2" fill="#e11d48"/>
+      <!-- Down arrow -->
+      <line x1="150" y1="46" x2="150" y2="96" stroke="#e11d48" stroke-width="2.5"/>
+      <polygon points="150,102 145,93 155,93" fill="#e11d48"/>
+      <text x="172" y="46" fill="#f4f4f6" font-size="10" font-weight="700">BULGARIAN SPLIT SQUAT</text>
+      <text x="172" y="63" fill="#fb7185" font-size="9" font-weight="600">3 sn İniş ↓ · 1 sn Kalkış ↑</text>
+      <text x="172" y="80" fill="#a1a1aa" font-size="9">Diz 2. parmak hizasında · RIR 2</text>
+    </svg>`,
+  },
+  uni_leg_extension: {
+    turkishTitle: "Tek Bacak Leg Extension (Doktor Onaylı İzole Kuadriseps)",
+    equipment: "Leg Extension Makinesi · Kesinlikle Tek Bacak (Salı & Cumartesi)",
+    cues: [
+      "Önce sağ bacak, sol aynı kilo/tekrarda kesilir",
+      "İlk 1-2 idman 90°–45°, ağrısızsa 90°–0° tam açıklık",
+      "Tepe noktada 1 sn sık, 3 sn yavaş indir",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <!-- Seat frame -->
+      <path d="M44 34 L44 92 L100 92" fill="none" stroke="#71717a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="56" y1="92" x2="48" y2="124" stroke="#52525b" stroke-width="4"/>
+      <line x1="90" y1="92" x2="98" y2="124" stroke="#52525b" stroke-width="4"/>
+      <!-- Seated athlete -->
+      <circle cx="58" cy="28" r="8" fill="#e4e4e7"/>
+      <line x1="56" y1="38" x2="56" y2="85" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <!-- Glowing Red Quadriceps -->
+      <line x1="56" y1="84" x2="116" y2="84" stroke="#e11d48" stroke-width="10" stroke-linecap="round"/>
+      <!-- Starting bent shin (dashed) vs Extended shin (solid) -->
+      <line x1="116" y1="84" x2="116" y2="124" stroke="#52525b" stroke-width="5" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <line x1="116" y1="84" x2="168" y2="74" stroke="#f4f4f6" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="116" cy="84" r="5" fill="#fb7185"/>
+      <circle cx="164" cy="75" r="6" fill="#e11d48"/>
+      <!-- Extension upward arc -->
+      <path d="M128 122 A42 42 0 0 0 166 84" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+      <polygon points="168,80 160,84 167,89" fill="#e11d48"/>
+      <text x="180" y="44" fill="#f4f4f6" font-size="10" font-weight="700">TEK BACAK LEG EXTENSION</text>
+      <text x="180" y="61" fill="#fb7185" font-size="9" font-weight="600">Doktor Onaylı · İzole Kuadriseps</text>
+      <text x="180" y="78" fill="#a1a1aa" font-size="9">1 sn Tepe Tutuş · 3 sn Yavaş İniş</text>
+    </svg>`,
+  },
+  nordic_curl: {
+    turkishTitle: "Eksantrik Nordic Hamstring Curl",
+    equipment: "Diz Altı Kalın Mat + Ayak Bileği Sabitleme (Partner / Bar)",
+    cues: [
+      "Kalça bükülmeden gövde dümdüz öne düş",
+      "Alabildiğince yavaş eksantrik frenleme",
+      "Ellerle yere tutunup başlangıca geri it",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="118" x2="300" y2="118" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Ankle anchor pad -->
+      <rect x="34" y="104" width="18" height="14" rx="3" fill="#27272a" stroke="#e11d48" stroke-width="2"/>
+      <!-- Kneeling lower leg -->
+      <line x1="42" y1="114" x2="96" y2="114" stroke="#f4f4f6" stroke-width="6" stroke-linecap="round"/>
+      <!-- Highlighted Hamstring & straight leaning torso -->
+      <line x1="96" y1="114" x2="122" y2="76" stroke="#e11d48" stroke-width="9" stroke-linecap="round"/>
+      <line x1="122" y1="76" x2="152" y2="46" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="160" cy="38" r="8" fill="#e4e4e7"/>
+      <!-- Arms ready to catch -->
+      <line x1="142" y1="56" x2="162" y2="82" stroke="#f4f4f6" stroke-width="4" stroke-linecap="round"/>
+      <!-- Slow descent arc -->
+      <path d="M128 24 A60 60 0 0 1 174 74" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="4 3"/>
+      <polygon points="176,78 176,69 169,73" fill="#e11d48"/>
+      <text x="184" y="46" fill="#f4f4f6" font-size="10" font-weight="700">EKSANTRİK NORDIC CURL</text>
+      <text x="184" y="63" fill="#fb7185" font-size="9" font-weight="600">Yavaş Öne Düşüş · Hamstring Zırhı</text>
+      <text x="184" y="80" fill="#a1a1aa" font-size="9">Aşırı zorlarsa: Ağırlıklı Köprü</text>
+    </svg>`,
+  },
+  barbell_box_squat: {
+    turkishTitle: "Barbell Back Squat (0°–90° Kontrollü)",
+    equipment: "Squat Rack + Olimpik Bar (veya Ağır Goblet Box Squat)",
+    cues: [
+      "90 dereceye kadar 3 sn kontrollü iniş",
+      "Yükü sola kaçırmadan iki ayağa %50-%50 bas",
+      "4 × 8–10 tekrar · RIR 2",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Optional depth box behind -->
+      <rect x="44" y="86" width="34" height="36" rx="3" fill="#1f1f26" stroke="#52525b" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <!-- Athlete squatting with barbell on shoulders -->
+      <circle cx="104" cy="28" r="8" fill="#e4e4e7"/>
+      <circle cx="96" cy="40" r="7" fill="#e11d48" stroke="#f4f4f6" stroke-width="2"/>
+      <line x1="98" y1="40" x2="78" y2="82" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <!-- 90-degree thigh & shin -->
+      <path d="M78 82 L124 82 L124 120" fill="none" stroke="#e11d48" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="86" y="76" fill="#fb7185" font-size="9" font-weight="700">90°</text>
+      <text x="164" y="46" fill="#f4f4f6" font-size="10" font-weight="700">BARBELL BACK SQUAT</text>
+      <text x="164" y="63" fill="#fb7185" font-size="9" font-weight="600">0°–90° Kontrollü · %50-%50 Basış</text>
+      <text x="164" y="80" fill="#a1a1aa" font-size="9">3 sn İniş · 1 sn Simetrik Kalkış</text>
+    </svg>`,
+  },
+  drop_land: {
+    turkishTitle: "Çift Bacak Yumuşak İniş (Snap-Down / Drop Land)",
+    equipment: "Düz Zemin (veya 15–20 cm Kutu) · Ağırlık = 0 kg",
+    cues: [
+      "Parmak ucuna uzan, aniden yarım squata frenle",
+      "Kedi gibi sessiz in ve 2 sn don",
+      "Dizler içe çökmeden (sıfır valgus) kalçayı geri al",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
+      <!-- Phase 1: Tall on toes (dashed) -->
+      <circle cx="52" cy="24" r="6" fill="#71717a"/>
+      <line x1="52" y1="32" x2="52" y2="114" stroke="#52525b" stroke-width="5" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <!-- Snap-down arrow -->
+      <path d="M68 38 L86 68" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+      <polygon points="89,73 88,63 81,67" fill="#e11d48"/>
+      <!-- Phase 2: Athletic stick landing -->
+      <circle cx="122" cy="48" r="7" fill="#e4e4e7"/>
+      <line x1="118" y1="56" x2="104" y2="86" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+      <path d="M104 86 L132 94 L126 120" fill="none" stroke="#e11d48" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="166" y="46" fill="#f4f4f6" font-size="10" font-weight="700">YUMUŞAK İNİŞ (DROP LAND)</text>
+      <text x="166" y="63" fill="#fb7185" font-size="9" font-weight="600">Sessiz Frenleme · 2 sn Sabit Don</text>
+      <text x="166" y="80" fill="#a1a1aa" font-size="9">Pliometriğe ilk adım · Sıfır valgus</text>
+    </svg>`,
+  },
+  ball_squeeze_plank: {
+    turkishTitle: "İzometrik Top Sıkıştırma + Yan Plank (Side Plank)",
+    equipment: "Minder + Pilates Topu / Katlı Havlu (Güvenli İç Bacak)",
+    cues: [
+      "1) Dizler arasında topu 10×5 sn %50-60 sık-bırak",
+      "2) Hemen ardından sağ/sol 30'ar sn Side Plank",
+      "Adductor makinesi yerine güvenli pas kuvveti",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="152" y1="15" x2="152" y2="125" stroke="#27272a" stroke-width="2" stroke-dasharray="4 4"/>
+      <!-- Left panel: Supine ball squeeze -->
+      <circle cx="30" cy="102" r="6" fill="#e4e4e7"/>
+      <line x1="38" y1="106" x2="80" y2="106" stroke="#a1a1aa" stroke-width="6" stroke-linecap="round"/>
+      <path d="M80 106 L106 72 L130 108" fill="none" stroke="#f4f4f6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="106" cy="72" r="10" fill="#e11d48" stroke="#fb7185" stroke-width="2"/>
+      <text x="18" y="34" fill="#f4f4f6" font-size="9.5" font-weight="700">1) TOP SIKIŞTIRMA</text>
+      <text x="18" y="130" fill="#fb7185" font-size="9" font-weight="700">10 × 5 sn İzometrik</text>
+      <!-- Right panel: Side Plank -->
+      <circle cx="182" cy="58" r="7" fill="#e4e4e7"/>
+      <line x1="190" y1="64" x2="290" y2="108" stroke="#e11d48" stroke-width="8" stroke-linecap="round"/>
+      <line x1="190" y1="64" x2="190" y2="108" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round"/>
+      <text x="172" y="34" fill="#f4f4f6" font-size="9.5" font-weight="700">2) SIDE PLANK</text>
+      <text x="172" y="130" fill="#fb7185" font-size="9" font-weight="700">30 sn Sağ / Sol Tutuş</text>
+    </svg>`,
+  },
+
+  // =========================================================
+  // DAY A (SALI) — STAGE 1 & SHARED UPPER
+  // =========================================================
   leg_press_ecc: {
     turkishTitle: "45° / Yatay Leg Press (2 Yukarı - 1 Aşağı & Sağ İzole)",
     equipment: "Leg Press Makinesi · 0°–90° Güvenli Açı",
-    cues: ["İlk 2 set: 2 ayak it, sağla 3 sn indir", "Son 2 set: Sadece sağ bacak", "Diz 90°'yi geçmez, içe çökmez"],
+    cues: [
+      "İlk 2 set: 2 ayak it, sağla 3 sn indir",
+      "Son 2 set: Sadece sağ bacak",
+      "Diz 90°'yi geçmez, içe çökmez",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- 45 deg sled track -->
@@ -103,7 +426,11 @@ const EXERCISE_VISUALS = {
   step_up: {
     turkishTitle: "Kutuya Kontrollü Çıkış (Lateral / Forward Step-Up)",
     equipment: "15–25 cm Step Kutusu · Sağ Ayak Kutuda Sabit",
-    cues: ["Sağ ayak kutu üstünde sabit", "2 sn çıkış, 3 sn kontrollü iniş", "Diz kapağı 2. parmak hizasında"],
+    cues: [
+      "Sağ ayak kutu üstünde sabit",
+      "2 sn çıkış, 3 sn kontrollü iniş",
+      "Diz kapağı 2. parmak hizasında",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
@@ -127,7 +454,11 @@ const EXERCISE_VISUALS = {
   leg_curl_21: {
     turkishTitle: "Oturarak Arka Bacak Bükme — Seated Leg Curl (2-1 Tekniği)",
     equipment: "Seated Leg Curl Makinesi · 2 Çek - 1 Sal",
-    cues: ["2 bacakla 1 sn'de alta çek", "Sadece sağ bacakla 3 sn'de sal", "Hamstring otogreft koruyucu"],
+    cues: [
+      "2 bacakla 1 sn'de alta çek",
+      "Sadece sağ bacakla 3 sn'de sal",
+      "Hamstring otogreft koruyucu",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Seat frame -->
@@ -155,7 +486,11 @@ const EXERCISE_VISUALS = {
   hip_abductor: {
     turkishTitle: "Oturarak Bacak Dışa Açış (Hip Abductor Machine)",
     equipment: "Hip Abductor Makinesi (Pedler Dışta · Dışa İtiş)",
-    cues: ["Dizleri dışa doğru 2 sn'de aç", "2 sn'de kontrollü kapat", "UYARI: İçe kapatma (Adductor) YASAK!"],
+    cues: [
+      "Dizleri dışa doğru 2 sn'de aç",
+      "2 sn'de kontrollü kapat",
+      "UYARI: İçe kapatma (Adductor) YASAK!",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Top-down / Front schematic of Abduction -->
@@ -182,7 +517,11 @@ const EXERCISE_VISUALS = {
   incline_db_press: {
     turkishTitle: "Eğimli Sehpada Dambıl Göğüs İtiş (Incline Dumbbell Press)",
     equipment: "30°–45° Eğimli Sehpa + Çift Dambıl",
-    cues: ["Sehpa açısı 30-45°", "Ayaklar yerde pasif (Leg drive yok)", "4 × 6-8 ağır kontrollü set (RIR 1-2)"],
+    cues: [
+      "Sehpa açısı 30-45°",
+      "Ayaklar yerde pasif (Leg drive yok)",
+      "4 × 6-8 ağır kontrollü set (RIR 1-2)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
@@ -208,9 +547,14 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   cable_cross_fly: {
-    turkishTitle: "Oturarak Kablo Sıkıştırma / Kelebek (Seated Cable Cross / Pec Deck)",
+    turkishTitle:
+      "Oturarak Kablo Sıkıştırma / Kelebek (Seated Cable Cross / Pec Deck)",
     equipment: "Pec Deck Fly Makinesi veya Kablo İstasyonunda Sehpa",
-    cues: ["Oturarak sırt sabit", "Göğüs ortasında 1 sn tam sıkıştır", "Son tekrarda tam tükeniş (Failure)"],
+    cues: [
+      "Oturarak sırt sabit",
+      "Göğüs ortasında 1 sn tam sıkıştır",
+      "Son tekrarda tam tükeniş (Failure)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Top-down / Front chest fly view -->
@@ -238,7 +582,11 @@ const EXERCISE_VISUALS = {
   seated_ohp: {
     turkishTitle: "Oturarak Sırt Destekli Omuz İtiş (Seated Overhead Press)",
     equipment: "90° Dik Sırt Destekli Sehpa + Dambıl veya Shoulder Press Makinesi",
-    cues: ["90° sırt desteğiyle oturarak", "Omurga ve dize sıfır dikey stres", "4 × 8-10 kontrollü tekrar (RIR 1-2)"],
+    cues: [
+      "90° sırt desteğiyle oturarak",
+      "Omurga ve dize sıfır dikey stres",
+      "4 × 8-10 kontrollü tekrar (RIR 1-2)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- 90 deg seat -->
@@ -255,14 +603,18 @@ const EXERCISE_VISUALS = {
       <rect x="46" y="20" width="24" height="7" rx="2" fill="#e11d48"/>
       <rect x="120" y="20" width="24" height="7" rx="2" fill="#e11d48"/>
       <text x="168" y="46" fill="#f4f4f6" font-size="10" font-weight="700">SEATED OVERHEAD PRESS</text>
-      <text x="168" y="63" fill="#fb7185" font-size="9" font-weight="600">Ön & Yan Omuz Ana Kuvvet</text>
+      <text x="168" y="63" fill="#fb7185" font-size="9" font-weight="600">Ön &amp; Yan Omuz Ana Kuvvet</text>
       <text x="168" y="80" fill="#a1a1aa" font-size="9">90° Sırt Destekli Oturarak</text>
     </svg>`,
   },
   seated_lat_raise: {
     turkishTitle: "Oturarak Dambıl Yana Açış (Seated Dumbbell Lateral Raise)",
     equipment: "Düz veya Dik Sehpada Oturarak + Çift Dambıl",
-    cues: ["Oturarak ivme (cheat) sıfırlanır", "Dirsekler hafif kırık omuz hizasına aç", "Son sette Beyond Failure (yarım tekrar)"],
+    cues: [
+      "Oturarak ivme (cheat) sıfırlanır",
+      "Dirsekler hafif kırık omuz hizasına aç",
+      "Son sette Beyond Failure (yarım tekrar)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <circle cx="95" cy="36" r="8" fill="#e4e4e7"/>
@@ -287,7 +639,11 @@ const EXERCISE_VISUALS = {
   rope_pushdown: {
     turkishTitle: "Oturarak Halatla Arka Kol İtiş (Seated Cable Rope Pushdown)",
     equipment: "Üst Makara Halat (Rope) + İstasyon Önünde Sehpa",
-    cues: ["Sehpada oturarak dize yük binmez", "Dirsekler gövde yanında kilitli", "Altta halatı iki yana açarak sıkıştır"],
+    cues: [
+      "Sehpada oturarak dize yük binmez",
+      "Dirsekler gövde yanında kilitli",
+      "Altta halatı iki yana açarak sıkıştır",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Cable tower -->
@@ -313,11 +669,17 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
 
+  // =========================================================
   // DAY B (PERŞEMBE)
+  // =========================================================
   db_rdl: {
-    turkishTitle: "Dambıl Romen Deadlift — Hip Hinge (Dumbbell RDL)",
-    equipment: "Çift Dambıl · Dizler 15°–20° Sabit Kırık",
-    cues: ["Diz bükerek değil, kalçayı geriye iterek in", "Dambıllar bacaklara yakın süzülür", "3 sn kontrollü iniş · Hamstring uzaması"],
+    turkishTitle: "Dambıl / Barbell Romen Deadlift — Hip Hinge (RDL)",
+    equipment: "Çift Dambıl veya Bar · Dizler 15°–20° Sabit Kırık",
+    cues: [
+      "Diz bükerek değil, kalçayı geriye iterek in",
+      "Ağırlık bacaklara yakın süzülür",
+      "3 sn kontrollü iniş · Hamstring uzaması",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
@@ -334,15 +696,20 @@ const EXERCISE_VISUALS = {
       <!-- Hip push back arrow -->
       <line x1="68" y1="68" x2="38" y2="68" stroke="#e11d48" stroke-width="2.5"/>
       <polygon points="32,68 41,63 41,73" fill="#e11d48"/>
-      <text x="168" y="46" fill="#f4f4f6" font-size="10" font-weight="700">DUMBBELL RDL (HIP HINGE)</text>
+      <text x="168" y="46" fill="#f4f4f6" font-size="10" font-weight="700">DUMBBELL / BARBELL RDL</text>
       <text x="168" y="63" fill="#fb7185" font-size="9" font-weight="600">Kalçayı Geriye İt ← · Sırt Düz</text>
       <text x="168" y="80" fill="#a1a1aa" font-size="9">Dizler 15-20° sabit · 3 sn İniş</text>
     </svg>`,
   },
   uni_leg_curl: {
-    turkishTitle: "Tek Bacak Arka Bacak Bükme (Unilateral Lying / Seated Leg Curl)",
+    turkishTitle:
+      "Tek Bacak Arka Bacak Bükme (Unilateral Lying / Seated Leg Curl)",
     equipment: "Lying veya Seated Leg Curl Makinesi · Tek Bacak İzole",
-    cues: ["Sağ ve sol bacak ayrı ayrı çalışılır", "Sağ bacağın ağırlığı/tekrarı referans alınır", "2 sn çekiş, 3 sn kontrollü iniş"],
+    cues: [
+      "Sağ ve sol bacak ayrı ayrı çalışılır",
+      "Sağ bacağın ağırlığı/tekrarı referans alınır",
+      "2 sn çekiş, 3 sn kontrollü iniş",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Prone bench -->
@@ -367,8 +734,12 @@ const EXERCISE_VISUALS = {
   },
   ecc_step_down: {
     turkishTitle: "Basamaktan Eksantrik İniş (Eccentric Step-Down)",
-    equipment: "15–20 cm Step Tahtası · Sağ Ayak Üstte Sabit",
-    cues: ["Sağ ayak basamakta, sol topuk yere hafif değer", "3 saniyede yavaşça alçal (Frenleme)", "Diz içe çökmeden dikey hat korunur"],
+    equipment: "20–25 cm Step Tahtası · Sağ Ayak Üstte Sabit",
+    cues: [
+      "Sağ ayak basamakta, sol topuk yere hafif değer",
+      "3 saniyede yavaşça alçal (Frenleme)",
+      "Diz içe çökmeden dikey hat korunur",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
@@ -391,9 +762,13 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   single_calf_raise: {
-    turkishTitle: "Destekli Tek Ayak Kalf Yükselmesi (Single-Leg Calf Raise)",
-    equipment: "Basamak Kenarı veya Duvar/Makine Desteği",
-    cues: ["Tek ayak parmak ucunda tam yüksel", "Tepe ve dipte 1 sn bekleme", "Koşuya dönüş kriteri: 20 nizami tekrar"],
+    turkishTitle: "Ağırlıklı / Destekli Tek Ayak Kalf Yükselmesi",
+    equipment: "Basamak Kenarı + Dambıl (17. hf+) / Duvar Desteği",
+    cues: [
+      "Tek ayak parmak ucunda tam yüksel",
+      "Tepe ve dipte 1 sn bekleme",
+      "Önce sağ bacak · Sol sağın tekrarında kesilir",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <rect x="55" y="104" width="65" height="18" rx="3" fill="#27272a" stroke="#71717a" stroke-width="2"/>
@@ -406,14 +781,18 @@ const EXERCISE_VISUALS = {
       <line x1="68" y1="100" x2="68" y2="66" stroke="#e11d48" stroke-width="2.5"/>
       <polygon points="68,60 63,69 73,69" fill="#e11d48"/>
       <text x="156" y="46" fill="#f4f4f6" font-size="10" font-weight="700">SINGLE-LEG CALF RAISE</text>
-      <text x="156" y="63" fill="#fb7185" font-size="9" font-weight="600">Baldır & Aşil Tendonu · 4 × 15-20</text>
+      <text x="156" y="63" fill="#fb7185" font-size="9" font-weight="600">Baldır &amp; Aşil · Ağırlıklı / Destekli</text>
       <text x="156" y="80" fill="#a1a1aa" font-size="9">Tepe ve dipte 1 sn tam kontrol</text>
     </svg>`,
   },
   wide_lat_pulldown: {
     turkishTitle: "Geniş Tutuş Göğse Çekiş (Wide-Grip Lat Pulldown)",
     equipment: "Lat Pulldown Makinesi · Geniş Bar",
-    cues: ["Barı üst göğse doğru çek (enseye değil)", "2 sn kontrollü salış, 1 sn çekiş", "Diz pedleri sağ bacağı sıkmamalı"],
+    cues: [
+      "Barı üst göğse doğru çek (enseye değil)",
+      "2 sn kontrollü salış, 1 sn çekiş",
+      "Diz pedleri sağ bacağı sıkmamalı",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Cable & Wide Bar -->
@@ -436,9 +815,14 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   supported_row: {
-    turkishTitle: "Göğüs Destekli Makine Çekiş / Oturarak Kürek (Chest-Supported Row)",
+    turkishTitle:
+      "Göğüs Destekli Makine Çekiş / Oturarak Kürek (Chest-Supported Row)",
     equipment: "Chest-Supported Row Makinesi veya Seated Cable Row",
-    cues: ["Göğüs pede dayalı (Bel/diz yükü sıfır)", "Kürek kemiklerini geride birbirine sıkıştır", "4 × 10-12 tam tükeniş (Failure)"],
+    cues: [
+      "Göğüs pede dayalı (Bel/diz yükü sıfır)",
+      "Kürek kemiklerini geride birbirine sıkıştır",
+      "4 × 10-12 tam tükeniş (Failure)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Chest pad & seat -->
@@ -459,9 +843,14 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   rope_pullover: {
-    turkishTitle: "Düz Kol Kablo Kanat İndirme (Seated Rope Pullover / Straight-Arm Pulldown)",
+    turkishTitle:
+      "Düz Kol Kablo Kanat İndirme (Seated Rope Pullover / Straight-Arm Pulldown)",
     equipment: "Üst Makara Halat + Oturarak / Diz Üstü Pozisyon",
-    cues: ["Dirsekler sabit, biceps devre dışı", "Halatı yay çizerek kalçaya doğru indir", "Kanat (Lat) kaslarında tam esneme ve sıkışma"],
+    cues: [
+      "Dirsekler sabit, biceps devre dışı",
+      "Halatı yay çizerek kalçaya doğru indir",
+      "Kanat (Lat) kaslarında tam esneme ve sıkışma",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="148" y1="12" x2="148" y2="124" stroke="#52525b" stroke-width="4"/>
@@ -482,9 +871,14 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   reverse_pec_deck: {
-    turkishTitle: "Ters Kelebek / Oturarak Yüze Çekiş (Reverse Pec Deck / Face Pull)",
+    turkishTitle:
+      "Ters Kelebek / Oturarak Yüze Çekiş (Reverse Pec Deck / Face Pull)",
     equipment: "Reverse Pec Deck Makinesi veya Halatla Face Pull",
-    cues: ["Göğüs pede dayalı, kollar geriye açılır", "Arka omuz ve üst sırt postür zırhı", "Son sette Beyond Failure (kısmi tekrar)"],
+    cues: [
+      "Göğüs pede dayalı, kollar geriye açılır",
+      "Arka omuz ve üst sırt postür zırhı",
+      "Son sette Beyond Failure (kısmi tekrar)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <circle cx="95" cy="36" r="8" fill="#e4e4e7"/>
@@ -502,14 +896,18 @@ const EXERCISE_VISUALS = {
       <path d="M122 28 Q145 30 160 46" fill="none" stroke="#e11d48" stroke-width="2.5"/>
       <polygon points="163,50 154,46 161,40" fill="#e11d48"/>
       <text x="178" y="46" fill="#f4f4f6" font-size="10" font-weight="700">REVERSE PEC DECK / FACE PULL</text>
-      <text x="178" y="63" fill="#fb7185" font-size="9" font-weight="600">Arka Omuz & Postür · Beyond Failure</text>
+      <text x="178" y="63" fill="#fb7185" font-size="9" font-weight="600">Arka Omuz &amp; Postür · Beyond Failure</text>
       <text x="178" y="80" fill="#a1a1aa" font-size="9">Dirsekleri omuz hizasında geriye aç</text>
     </svg>`,
   },
   preacher_curl: {
     turkishTitle: "Scott Sehpasında Makine Ön Kol Bükme (Machine Preacher Curl)",
     equipment: "Preacher Curl (Masada Biceps) Makinesi",
-    cues: ["Üst kollar eğimli mindere tam yapışık", "2 saniyede kontrollü negatif (iniş)", "Dize ve bele sıfır yük · RIR 1 / Failure"],
+    cues: [
+      "Üst kollar eğimli mindere tam yapışık",
+      "2 saniyede kontrollü negatif (iniş)",
+      "Dize ve bele sıfır yük · RIR 1 / Failure",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Preacher pad -->
@@ -532,11 +930,17 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
 
-  // DAY C (CUMARTESİ)
+  // =========================================================
+  // DAY C (CUMARTESİ) — STAGE 1 & SHARED UPPER
+  // =========================================================
   goblet_box_squat: {
     turkishTitle: "Göğüste Dambılla Kutuya Çömelme (Goblet Box Squat 0°–90°)",
     equipment: "Göğüste Tek Dambıl + 90° Diz Açısı Yüksekliğinde Sehpa/Kutu",
-    cues: ["Arkada 90° derinlik sınırını belirleyen kutu", "3 sn'de inip kutuya hafifçe dokun ve kalk", "Yükü sağ ve sol bacağa eşit dağıt"],
+    cues: [
+      "Arkada 90° derinlik sınırını belirleyen kutu",
+      "3 sn'de inip kutuya hafifçe dokun ve kalk",
+      "Yükü sağ ve sol bacağa eşit dağıt",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="122" x2="300" y2="122" stroke="#3f3f46" stroke-width="2"/>
@@ -551,14 +955,19 @@ const EXERCISE_VISUALS = {
       <path d="M78 82 L122 82 L122 120" fill="none" stroke="#e11d48" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="84" y="76" fill="#fb7185" font-size="9" font-weight="700">90°</text>
       <text x="164" y="46" fill="#f4f4f6" font-size="10" font-weight="700">GOBLET BOX SQUAT (0°-90°)</text>
-      <text x="164" y="63" fill="#fb7185" font-size="9" font-weight="600">Kutuya Dokun & Kalk · Simetrik Yük</text>
+      <text x="164" y="63" fill="#fb7185" font-size="9" font-weight="600">Kutuya Dokun &amp; Kalk · Simetrik Yük</text>
       <text x="164" y="80" fill="#a1a1aa" font-size="9">3 sn İniş · Sağ ayak itişine odaklan</text>
     </svg>`,
   },
   chair_bridge: {
-    turkishTitle: "Topuk Sehpada Tek Bacak Arka Bacak Köprüsü (Single-Leg Chair Bridge)",
+    turkishTitle:
+      "Topuk Sehpada Tek Bacak Arka Bacak Köprüsü (Single-Leg Chair Bridge)",
     equipment: "Minder + Yüksekliği Sabit Sehpa / Sandalye",
-    cues: ["Sağ topuk sehpa üzerinde, diz hafif bükülü", "Kalçayı kaldırıp tepede 2 sn sıkıştır", "Koşuya dönüş kriteri: 20 kesintisiz tekrar"],
+    cues: [
+      "Sağ topuk sehpa üzerinde, diz hafif bükülü",
+      "Kalçayı kaldırıp tepede 2 sn sıkıştır",
+      "Koşuya dönüş kriteri: 20 kesintisiz tekrar",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="20" y1="118" x2="300" y2="118" stroke="#3f3f46" stroke-width="2"/>
@@ -581,7 +990,11 @@ const EXERCISE_VISUALS = {
   iso_leg_press: {
     turkishTitle: "Yalnızca Sağ Bacak İzole Leg Press (Piston Kontrolü)",
     equipment: "Leg Press Makinesi · Sadece Sağ Ayak Plakada (15–20 kg)",
-    cues: ["Sol bacak tamamen devre dışı", "Titreme olmadan akıcı piston gibi itiş", "3 × 12-15 tekrar (RIR 2)"],
+    cues: [
+      "Sol bacak tamamen devre dışı",
+      "Titreme olmadan akıcı piston gibi itiş",
+      "3 × 12-15 tekrar (RIR 2)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="40" y1="118" x2="120" y2="118" stroke="#52525b" stroke-width="4"/>
@@ -594,13 +1007,17 @@ const EXERCISE_VISUALS = {
       <circle cx="172" cy="72" r="6" fill="#fb7185"/>
       <text x="188" y="46" fill="#f4f4f6" font-size="10" font-weight="700">SAĞ BACAK İZOLE LEG PRESS</text>
       <text x="188" y="63" fill="#fb7185" font-size="9" font-weight="600">Tek Bacak Simetri Kapatma</text>
-      <text x="188" y="80" fill="#a1a1aa" font-size="9">15-20 kg · Kesintisiz & Titremesiz</text>
+      <text x="188" y="80" fill="#a1a1aa" font-size="9">15-20 kg · Kesintisiz &amp; Titremesiz</text>
     </svg>`,
   },
   balance_side_plank: {
     turkishTitle: "Sağ Ayak Tek Bacak Denge (30 sn) + Yan Plank (30 sn)",
     equipment: "Minder · Gözler Açık Denge + İzometrik Gövde",
-    cues: ["1) Sağ ayak üzerinde 30 sn sarsıntısız denge", "2) Sağ ve sol taraf 30'ar sn Side Plank", "Toplam 3 tur · Dinlenme 45 sn"],
+    cues: [
+      "1) Sağ ayak üzerinde 30 sn sarsıntısız denge",
+      "2) Sağ ve sol taraf 30'ar sn Side Plank",
+      "Toplam 3 tur · Dinlenme 45 sn",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="145" y1="15" x2="145" y2="125" stroke="#27272a" stroke-width="2" stroke-dasharray="4 4"/>
@@ -619,9 +1036,14 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
   flat_chest_press: {
-    turkishTitle: "Düz Makine Göğüs İtiş / Düz Sehpa Dambıl Pres (Flat Chest Press)",
+    turkishTitle:
+      "Düz Makine Göğüs İtiş / Düz Sehpa Dambıl Pres (Flat Chest Press)",
     equipment: "Plate-Loaded Chest Press Makinesi veya Düz Sehpada Dambıl",
-    cues: ["Oturarak veya düz sehpada (Ayaklar pasif)", "Göğüs orta ve alt liflerinde tam kasılma", "3 × 8-10 tekrar (RIR 1-2)"],
+    cues: [
+      "Oturarak veya düz sehpada (Ayaklar pasif)",
+      "Göğüs orta ve alt liflerinde tam kasılma",
+      "3 × 8-10 tekrar (RIR 1-2)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Seated Chest Press Machine -->
@@ -642,7 +1064,11 @@ const EXERCISE_VISUALS = {
   close_pulldown: {
     turkishTitle: "Dar / Nötr Tutuş Göğse Çekiş (Close-Grip / V-Bar Pulldown)",
     equipment: "Lat Pulldown İstasyonu + V-Bar / Nötr Tutuş Aparatı",
-    cues: ["Avuç içleri birbirine bakar (Nötr tutuş)", "Dirsekleri vücuda yakın aşağı-geriye çek", "Alt kanat (Lat) kalınlığı · Failure"],
+    cues: [
+      "Avuç içleri birbirine bakar (Nötr tutuş)",
+      "Dirsekleri vücuda yakın aşağı-geriye çek",
+      "Alt kanat (Lat) kalınlığı · Failure",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="95" y1="8" x2="95" y2="28" stroke="#a1a1aa" stroke-width="2"/>
@@ -655,14 +1081,18 @@ const EXERCISE_VISUALS = {
       <line x1="118" y1="34" x2="118" y2="68" stroke="#e11d48" stroke-width="2.5"/>
       <polygon points="118,74 113,65 123,65" fill="#e11d48"/>
       <text x="160" y="46" fill="#f4f4f6" font-size="10" font-weight="700">CLOSE / V-GRIP PULLDOWN</text>
-      <text x="160" y="63" fill="#fb7185" font-size="9" font-weight="600">Alt Lat & Sırt Kalınlığı · 3 × 8-10</text>
+      <text x="160" y="63" fill="#fb7185" font-size="9" font-weight="600">Alt Lat &amp; Sırt Kalınlığı · 3 × 8-10</text>
       <text x="160" y="80" fill="#a1a1aa" font-size="9">Göğsün altına doğru dikey çekiş</text>
     </svg>`,
   },
   cable_lat_raise: {
     turkishTitle: "Kablo İstasyonunda Tek Kol Yana Açış (Cable Lateral Raise)",
     equipment: "Alt Makara Tekli Elcik · Kesintisiz Yan Omuz Gerilimi",
-    cues: ["Boştaki elle istasyondan destek al", "Kabloyu omuz hizasına kadar akıcı kaldır", "Sabit gerilimle Beyond Failure"],
+    cues: [
+      "Boştaki elle istasyondan destek al",
+      "Kabloyu omuz hizasına kadar akıcı kaldır",
+      "Sabit gerilimle Beyond Failure",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <!-- Low pulley & cable crossing to lateral arm -->
@@ -685,7 +1115,11 @@ const EXERCISE_VISUALS = {
   arm_superset: {
     turkishTitle: "Kol Süperseti: Incline Dumbbell Curl + Overhead Triceps Ext.",
     equipment: "Eğimli Sehpa + Dambıl / Kablo (Dinlenmeden Arka Arkaya)",
-    cues: ["1) Eğimli sehpada geriye yaslanıp Biceps Curl", "2) Ara vermeden baş üstü Triceps Extension", "3 × 10-12 Süperset · Tam tükeniş (Failure)"],
+    cues: [
+      "1) Eğimli sehpada geriye yaslanıp Biceps Curl",
+      "2) Ara vermeden baş üstü Triceps Extension",
+      "3 × 10-12 Süperset · Tam tükeniş (Failure)",
+    ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
       <line x1="155" y1="15" x2="155" y2="125" stroke="#27272a" stroke-width="2" stroke-dasharray="4 4"/>
