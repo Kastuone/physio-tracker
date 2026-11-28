@@ -40,7 +40,7 @@ test("v3 personal log migration preserves legacy sessions in H-archive and seeds
   assert.deepEqual(normalize(result), result);
 });
 
-test("extra sets and dynamic weeks survive normalization and 3-way merge", () => {
+test("extra sets, dynamic weeks, runLevel and Stage 2+ exercises survive normalization and 3-way merge", () => {
   const base = empty(),
     local = structuredClone(base),
     remote = structuredClone(base);
@@ -50,6 +50,15 @@ test("extra sets and dynamic weeks survive normalization and 3-way merge", () =>
       "leg_press_ecc-5": { kg: "22.5", reps: "10", done: true },
     },
     setCounts: { leg_press_ecc: 6 },
+  };
+  local.sessions["7-0"] = {
+    warmup_bike: true,
+    warmup_reverse_walk: true,
+    runLevel: "2",
+    early_s3_footwork: true,
+    entries: {
+      "uni_leg_extension-0": { kg: "15", reps: "12", rir: "2", done: true },
+    },
   };
   remote.criteria = { rtr_sit_stand: true };
   remote.sessions["1-0"] = {
@@ -64,6 +73,12 @@ test("extra sets and dynamic weeks survive normalization and 3-way merge", () =>
     "22.5",
   );
   assert.equal(result.data.sessions["1-0"].note, "İkinci cihaz seans notu");
+  assert.equal(result.data.sessions["7-0"].runLevel, "2");
+  assert.equal(result.data.sessions["7-0"].warmup_reverse_walk, true);
+  assert.equal(
+    result.data.sessions["7-0"].entries["uni_leg_extension-0"].kg,
+    "15",
+  );
   assert.equal(prescription(result.data, 1, 0)[0].count, 6);
 });
 
@@ -89,16 +104,21 @@ test("conflicting values require explicit choice; non-conflicting fields survive
   );
 });
 
-test("prescription reflects 3-day ACL + Hypertrophy sets, Stage 3 rep shift, and autoregulation reductions", () => {
+test("prescription reflects Stage 1 & Stage 2+ sets, Stage 3 rep shift, and autoregulation reductions", () => {
   const d = empty(),
     total = (w, day) =>
       prescription(d, w, day).reduce((n, r) => n + r.target, 0);
-  // Day A = 33 sets, Day B = 32 sets, Day C = 25 sets
+  // Stage 1 (Week 1): Day A = 33 sets, Day B = 32 sets, Day C = 25 sets
   assert.deepEqual(
     [0, 1, 2].map((i) => total(1, i)),
     [33, 32, 25],
   );
-  // Stage 3 (Week 14) shifts ACL exercises like leg_press_ecc to 6-8 rep band
+  // Stage 2+ (Week 7 / Post-Op 17): Day A = 32 sets, Day B = 33 sets, Day C = 28 sets
+  assert.deepEqual(
+    [0, 1, 2].map((i) => total(7, i)),
+    [32, 33, 28],
+  );
+  // Stage 3 (Week 14) shifts ACL compound exercises like uni_leg_press to 6-8 rep band
   const stage3Row = prescription(d, 14, 0)[0];
   assert.equal(stage3Row.lo, 6);
   assert.equal(stage3Row.hi, 8);
@@ -107,13 +127,16 @@ test("prescription reflects 3-day ACL + Hypertrophy sets, Stage 3 rep shift, and
   assert.equal(total(1, 0), 24);
 });
 
-test("unsupported sets and corrupt imports are rejected rather than silently truncated", () => {
+test("unsupported sets, invalid runLevel and corrupt imports are rejected rather than silently truncated", () => {
   const d = empty();
   d.sessions["1-0"] = { entries: { "leg_press_ecc-20": { kg: "20" } } };
   assert.throws(() => normalize(d));
   assert.throws(() => normalize({ version: 99, weeks: {}, sessions: {} }));
   d.sessions["1-0"] = { entries: { "leg_press_ecc-0": { kg: "-1" } } };
   assert.throws(() => normalize(d));
+  const badRun = empty();
+  badRun.sessions["7-0"] = { runLevel: "9" };
+  assert.throws(() => normalize(badRun));
 });
 
 test("Blob reads preserve the strong ETag; weak versions are refused", async () => {
