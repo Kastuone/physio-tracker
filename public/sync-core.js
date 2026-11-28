@@ -1,10 +1,13 @@
 // Schema v4: Supports unlimited weeks (1..52), 4-stage RTP clinical criteria,
-// all new ACL + Güray Aydın exercises, and preserves Tamer's historical logs.
+// Stage 1 (Weeks 1-6) & Stage 2+ (Week 7+ / Post-Op 17+) ACL + Güray Aydın exercises,
+// treadmill running levels (1-5), early Stage 3 drills, and preserves Tamer's historical logs.
 
 export const MAX_SETS = 20;
 export const MAX_WEEKS = 52;
 export const DEFAULT_START_DATE = "2026-10-19"; // 1. haftanın başladığı Pazartesi (takvim tarihleri buradan hesaplanır)
 export const DEFAULT_MAX_WEEK = 22; // Covers Post-Op Week 11 (Week 1) through Post-Op Week 32 (Week 22, March Return to Play)
+
+export const VALID_RUN_LEVELS = new Set(["1", "2", "3", "4", "5"]);
 
 export const LEGACY_IDS = [
   "chest",
@@ -20,7 +23,7 @@ export const LEGACY_IDS = [
 ];
 
 export const PROGRAM_IDS = [
-  // Day A (Salı)
+  // Stage 1 (Weeks 1-6 · Post-Op 11-16) — Day A (Salı)
   "leg_press_ecc",
   "step_up",
   "leg_curl_21",
@@ -30,7 +33,7 @@ export const PROGRAM_IDS = [
   "seated_ohp",
   "seated_lat_raise",
   "rope_pushdown",
-  // Day B (Perşembe)
+  // Stage 1 (Weeks 1-6 · Post-Op 11-16) — Day B (Perşembe)
   "db_rdl",
   "uni_leg_curl",
   "ecc_step_down",
@@ -40,7 +43,7 @@ export const PROGRAM_IDS = [
   "rope_pullover",
   "reverse_pec_deck",
   "preacher_curl",
-  // Day C (Cumartesi)
+  // Stage 1 (Weeks 1-6 · Post-Op 11-16) — Day C (Cumartesi)
   "goblet_box_squat",
   "chair_bridge",
   "iso_leg_press",
@@ -49,6 +52,14 @@ export const PROGRAM_IDS = [
   "close_pulldown",
   "cable_lat_raise",
   "arm_superset",
+  // Stage 2+ (Week 7+ · Post-Op 17+) — Upgraded Lower-Body ACL Block
+  "uni_leg_press",
+  "bulgarian_split_squat",
+  "uni_leg_extension",
+  "nordic_curl",
+  "barbell_box_squat",
+  "drop_land",
+  "ball_squeeze_plank",
 ];
 
 export const ALL_EXERCISE_IDS = new Set([...PROGRAM_IDS, ...LEGACY_IDS]);
@@ -224,6 +235,13 @@ function normalizeSession(s) {
       throw Error("Kayıt alanı geçersiz.");
     t[field] = v;
   }
+  // Optional treadmill running level logged in this session ("1".."5")
+  if (s.runLevel !== undefined && s.runLevel !== "") {
+    if (typeof s.runLevel !== "string" || !VALID_RUN_LEVELS.has(s.runLevel)) {
+      throw Error("Koşu seviyesi geçersiz.");
+    }
+    t.runLevel = s.runLevel;
+  }
   for (const field of [
     "physio",
     "reduce",
@@ -233,6 +251,10 @@ function normalizeSession(s) {
     "warmup_bike",
     "warmup_slr",
     "warmup_bridge",
+    "warmup_reverse_walk",
+    "early_s3_footwork",
+    "early_s3_pogo",
+    "early_s3_wall_pass",
   ]) {
     if (s[field] === true) t[field] = true;
   }
