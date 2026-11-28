@@ -5,18 +5,24 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=8";
+} from "./sync-core.js?v=9";
 import {
   DAYS,
   EXERCISES,
   STAGES,
   WARMUP_PROTOCOL,
+  STAGE2_UPGRADE_WEEK,
+  RUNNING_PROTOCOL,
+  EARLY_STAGE3_PROTOCOL,
+  getWarmupForWeek,
+  getDayRows,
+  getDayFocus,
   getStageForWeek,
   postOpWeek,
   prescription,
-} from "./program.js?v=8";
-import { icon } from "./icons.js?v=8";
-import { getExerciseVisual } from "./exercise-visuals.js?v=8";
+} from "./program.js?v=9";
+import { icon } from "./icons.js?v=9";
+import { getExerciseVisual } from "./exercise-visuals.js?v=9";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -135,7 +141,7 @@ try {
         : 90,
       theme: ["dark", "light"].includes(u.theme) ? u.theme : "dark",
     };
-    if (!ui.open.length) ui.open = [DAYS[ui.day].rows[0][0]];
+    if (!ui.open.length) ui.open = [getDayRows(ui.week, ui.day)[0][0]];
     if (Number.isFinite(u.timerEnd)) ui.timerEnd = u.timerEnd;
     if (
       Number.isFinite(u.timerRemaining) &&
@@ -236,6 +242,7 @@ function sessionOrderKey(k) {
   const [w, d] = k.split("-").map(Number);
   return w * 3 + d;
 }
+
 // ---- Takvim: program haftalarını gerçek tarihlere bağlar (Salı / Perşembe / Cumartesi)
 const DAY_OFFSETS = [1, 3, 5];
 const dateOf = (str) => new Date(str + "T12:00:00");
@@ -315,7 +322,7 @@ function prior(id) {
     }));
   if (exactMatches.length) return exactMatches[0];
 
-  // 2) Fallback to Tamer's archived historical logs (H1-0 .. H4-0) if legacyId matches
+  // 2) Fallback to legacy/previous-stage exercise IDs and archived logs (H1-0 .. H4-0)
   const lookupIds = [id, ...(legacyId ? [legacyId] : [])];
   const archiveMatches = Object.entries(data.sessions)
     .filter(([k, s]) => {
@@ -362,7 +369,7 @@ function daySummaries() {
           : DAYS[dayIndex];
       if (!dayInfo) return null;
       const doneEntries = recorded(s).filter(([, entry]) => entry?.done);
-      if (!doneEntries.length && !s.skipped) return null;
+      if (!doneEntries.length && !s.skipped && !s.runLevel) return null;
       const volume = doneEntries.reduce((sum, [entryKey, entry]) => {
         const id = entryKey.replace(/-\d+$/, "");
         return EXERCISES[id]?.unitLabel === "sn"
@@ -381,6 +388,7 @@ function daySummaries() {
         date: sd.date,
         iso: sd.date ? isoOf(sd.date) : "",
         skipped: !!s.skipped,
+        runLevel: s.runLevel || "",
         volume,
         doneSets: doneEntries.length,
         order: sessionOrderKey(key),
@@ -520,7 +528,7 @@ function renderHeroDashboard() {
           const stat =
             item.skipped && !item.doneSets
               ? `<span class="hero-day-skip">Spora gitmedim</span>`
-              : `<span><b>${item.doneSets}</b> set</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
+              : `<span><b>${item.doneSets}</b> set${item.runLevel ? ` · Koşu S${esc(item.runLevel)}` : ""}</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
           return `<div class="hero-day-row ${item.skipped && !item.doneSets ? "is-skipped" : ""}" data-view="history" role="button" tabindex="0">
               <div class="hero-day-date">${dayText}</div>
               <div class="hero-day-info"><b>${esc(item.title)}</b><small>${esc(sourceLabel(item))}</small></div>
@@ -530,6 +538,7 @@ function renderHeroDashboard() {
         .join("")
     : `<p class="hero-empty-note">Henüz tamamlanmış antrenman yok.</p>`;
 }
+
 function renderWeekSelectors() {
   const maxW = Math.max(data.maxWeek || DEFAULT_MAX_WEEK, ui.week, 4);
   const weekEl = $("week");
@@ -576,7 +585,7 @@ function renderStageBanner() {
     stage.stage === 1
       ? "Eksantrik kontrol.<br />Maksimum hipertrofi."
       : stage.stage === 2
-        ? "Doğrusal koşu.<br />%80 LSI simetrisi."
+        ? "Doğrusal koşu.<br />%80 LSI &amp; Leg Ext."
         : stage.stage === 3
           ? "Çeviklik (COD).<br />Topla saha drilleri."
           : "Reaktif sprint.<br />Sahaya tam dönüş.";
@@ -613,17 +622,28 @@ function renderStageBanner() {
 
 function renderWarmupCard() {
   const s = session();
-  const items = WARMUP_PROTOCOL.items;
+  const warmupProto = getWarmupForWeek(ui.week);
+  const items = warmupProto.items;
   const doneCount = items.filter((it) => s[it.id]).length;
+
+  if ($("warmup-tag")) $("warmup-tag").textContent = warmupProto.tag;
+  if ($("warmup-title")) $("warmup-title").textContent = warmupProto.title;
+  if ($("warmup-check-label")) {
+    $("warmup-check-label").textContent =
+      ui.week >= STAGE2_UPGRADE_WEEK
+        ? "10 dk bisiklet + eğimli geri yürüyüş tamam"
+        : "15 dk nöromüsküler hazırlık tamam";
+  }
+
   $("warmup-status-badge").textContent =
     doneCount === items.length
-      ? "3/3 Tamamlandı ✓"
+      ? `${items.length}/${items.length} Tamamlandı ✓`
       : `${doneCount}/${items.length} adım`;
   $("warmup-status-badge").className =
     "warmup-status" + (doneCount === items.length ? " is-complete" : "");
 
   $("warmup-protocol-list").innerHTML =
-    `<p class="warmup-intro">${esc(WARMUP_PROTOCOL.subtitle)}</p><div class="warmup-grid">` +
+    `<p class="warmup-intro">${esc(warmupProto.subtitle)}</p><div class="warmup-grid">` +
     items
       .map((it) => {
         const checked = !!s[it.id];
@@ -647,6 +667,121 @@ function renderWarmupCard() {
       })
       .join("") +
     `</div>`;
+}
+
+function renderRunningCard() {
+  const card = $("running-protocol-card");
+  if (!card) return;
+  const show = ui.week >= STAGE2_UPGRADE_WEEK;
+  card.hidden = !show;
+  if (!show) return;
+
+  const s = session();
+  const selected = s.runLevel || "";
+  const isRunDay = ui.day === 0 || ui.day === 2; // Salı & Cumartesi
+
+  $("running-tag").textContent = RUNNING_PROTOCOL.tag;
+  $("running-title").textContent = RUNNING_PROTOCOL.title;
+  $("running-status-badge").textContent = selected
+    ? `Seviye ${selected} kaydedildi ✓`
+    : isRunDay
+      ? "Bugün koşu günü"
+      : "Opsiyonel gün";
+  $("running-status-badge").className =
+    "warmup-status" + (selected ? " is-complete" : "");
+
+  $("running-protocol-body").innerHTML = `
+    <div class="run-meta-bar">
+      <p>${esc(RUNNING_PROTOCOL.subtitle)}</p>
+      <span class="run-day-pill">${
+        isRunDay
+          ? "Planlı Koşu Günü (Salı / Cumartesi)"
+          : "Perşembe: Ağırlık Odaklı (Koşu Opsiyonel)"
+      }</span>
+    </div>
+    <div class="run-level-grid">
+      ${RUNNING_PROTOCOL.levels
+        .map((lvl) => {
+          const isSelected = selected === lvl.level;
+          const passedCrit = !!data.criteria?.[lvl.criterionId];
+          return `
+            <article class="run-level-card ${isSelected ? "is-selected" : ""}">
+              <div class="run-level-head">
+                <strong>${esc(lvl.name)}</strong>
+                ${passedCrit ? '<span class="target-tag">Onaylı ✓</span>' : ""}
+              </div>
+              <div class="run-level-specs">
+                <div class="run-spec"><span>Koşu (Jog)</span><b>${esc(lvl.jog)}</b></div>
+                <div class="run-spec"><span>Yürüyüş</span><b>${esc(lvl.walk)}</b></div>
+                <div class="run-spec"><span>Tur / Set</span><b>${esc(lvl.rounds)}</b></div>
+                <div class="run-spec"><span>Eğim</span><b>${esc(lvl.incline)}</b></div>
+              </div>
+              <p class="run-level-total">${esc(lvl.total)}</p>
+              <p class="run-level-cue">${esc(lvl.cue)}</p>
+              <button
+                type="button"
+                class="run-select-btn"
+                data-run-level="${lvl.level}"
+                aria-pressed="${isSelected}"
+              >
+                ${isSelected ? `Seviye ${lvl.level} Tamamlandı ✓ (Geri Al)` : `Bugün Seviye ${lvl.level} Koşuldu`}
+              </button>
+            </article>
+          `;
+        })
+        .join("")}
+    </div>
+    <ul class="run-rules">
+      ${RUNNING_PROTOCOL.rules.map((rule) => `<li>${esc(rule)}</li>`).join("")}
+    </ul>
+  `;
+}
+
+function renderEarlyStage3Card() {
+  const card = $("early-stage3-card");
+  if (!card) return;
+  const show = ui.week >= STAGE2_UPGRADE_WEEK && ui.week <= 13;
+  card.hidden = !show;
+  if (!show) return;
+
+  const s = session();
+  const items = EARLY_STAGE3_PROTOCOL.items;
+  const doneCount = items.filter((it) => s[it.id]).length;
+
+  $("early-s3-tag").textContent = EARLY_STAGE3_PROTOCOL.tag;
+  $("early-s3-title").textContent = EARLY_STAGE3_PROTOCOL.title;
+  $("early-s3-status-badge").textContent =
+    doneCount === items.length
+      ? `${items.length}/${items.length} Tamamlandı ✓`
+      : `${doneCount}/${items.length} adım`;
+  $("early-s3-status-badge").className =
+    "warmup-status" + (doneCount === items.length ? " is-complete" : "");
+
+  $("early-s3-list").innerHTML =
+    `<p class="warmup-intro">${esc(EARLY_STAGE3_PROTOCOL.subtitle)}</p><div class="warmup-grid">` +
+    items
+      .map((it) => {
+        const checked = !!s[it.id];
+        const vis = getExerciseVisual(it.id);
+        return `
+          <div class="warmup-item ${checked ? "is-done" : ""}">
+            <div class="warmup-visual">${vis.svg}</div>
+            <div class="warmup-item-content">
+              <div class="warmup-item-head">
+                <strong>${esc(it.name)}</strong>
+                <span class="target-tag">${esc(it.prescription)}</span>
+              </div>
+              <p>${esc(it.detail)}</p>
+              <label class="checkline warmup-check">
+                <input type="checkbox" autocomplete="off" data-early-s3-item="${it.id}" ${checked ? "checked" : ""} />
+                <span>Tamamlandı</span>
+              </label>
+            </div>
+          </div>
+        `;
+      })
+      .join("") +
+    `</div><p class="early-s3-note"><strong>Güvenlik Kilidi:</strong> ${esc(EARLY_STAGE3_PROTOCOL.note)}</p>`;
 }
 
 function renderExercise(r) {
@@ -844,11 +979,14 @@ function renderSkipBar() {
 function renderTraining() {
   const s = session(),
     day = DAYS[ui.day],
-    stage = getStageForWeek(ui.week);
+    stage = getStageForWeek(ui.week),
+    warmupProto = getWarmupForWeek(ui.week);
   document.body.dataset.day = String(ui.day);
   renderWeekSelectors();
   renderStageBanner();
   renderWarmupCard();
+  renderRunningCard();
+  renderEarlyStage3Card();
 
   $("session-kicker").textContent =
     `${ui.week}. HAFTA · ${weekRange(ui.week)} (POST-OP ${postOpWeek(ui.week)}. HF · ${stage.stage}. AŞAMA) / ${day.day} ${fmtShort(plannedDate(ui.week, ui.day))} (${day.code})`.toLocaleUpperCase(
@@ -859,7 +997,7 @@ function renderTraining() {
     parts.length > 1
       ? `${parts[0]} <span>&amp; ${parts[1]}.</span>`
       : `${esc(day.title)}`;
-  $("workout-subtitle").textContent = day.focus;
+  $("workout-subtitle").textContent = getDayFocus(ui.week, ui.day);
   $("day-tabs").innerHTML = DAYS.map((d, i) => {
     const skipped = !!data.sessions[`${ui.week}-${i}`]?.skipped;
     return `<button data-day="${i}" aria-pressed="${i === ui.day}" class="${skipped ? "is-skipped" : ""}"><span class="day-number">0${i + 1} · ${d.code}</span><span><b>${d.day} · ${fmtShort(plannedDate(ui.week, i))}</b><small>${d.title}</small>${skipped ? '<em class="day-skip-tag">Spora gitmedim</em>' : ""}</span></button>`;
@@ -871,8 +1009,8 @@ function renderTraining() {
   for (const field of ["date", "note", "next", "bike"])
     $(field).value = s[field] || "";
   for (const field of ["skipped", "cooldown"]) $(field).checked = !!s[field];
-  // Isınma kutusu yalnızca 3 ısınma adımının üçü de işaretliyse dolu görünür.
-  $("warmup").checked = WARMUP_PROTOCOL.items.every((it) => s[it.id]);
+  // Isınma kutusu yalnızca aktif haftanın tüm ısınma adımları işaretliyse dolu görünür.
+  $("warmup").checked = warmupProto.items.every((it) => s[it.id]);
   updateProgress();
 }
 
@@ -882,7 +1020,7 @@ function renderProgram() {
     '<div class="program-grid">' +
     DAYS.map(
       (d, i) =>
-        `<section class="program-day"><div class="section-line"><span class="eyebrow">0${i + 1} / ${d.day.toLocaleUpperCase("tr")} (${d.code})</span><span>${d.duration}</span></div><h2>${d.title}</h2><p>${d.focus}</p><ol>${prescription(
+        `<section class="program-day"><div class="section-line"><span class="eyebrow">0${i + 1} / ${d.day.toLocaleUpperCase("tr")} (${d.code})</span><span>${d.duration}</span></div><h2>${d.title}</h2><p>${esc(getDayFocus(ui.week, i))}</p><ol>${prescription(
           data,
           ui.week,
           i,
@@ -901,6 +1039,41 @@ function renderProgram() {
           )}</ol><button class="text-button" data-open-day="${i}">Bu antrenmanı aç ↗</button></section>`,
     ).join("") +
     "</div>";
+
+  if ($("program-running-guide")) {
+    $("program-running-guide").innerHTML = `
+      <div class="section-line">
+        <h2>${esc(RUNNING_PROTOCOL.title)}</h2>
+        <span>Post-Op 17. Hafta+ (7. Haftadan İtibaren Aktif)</span>
+      </div>
+      <p>${esc(RUNNING_PROTOCOL.subtitle)}</p>
+      <div class="run-level-grid">
+        ${RUNNING_PROTOCOL.levels
+          .map((lvl) => {
+            const passed = !!data.criteria?.[lvl.criterionId];
+            return `
+              <article class="run-level-card ${passed ? "is-selected" : ""}">
+                <div class="run-level-head">
+                  <strong>${esc(lvl.name)}</strong>
+                  ${passed ? '<span class="target-tag">Tamamlandı ✓</span>' : ""}
+                </div>
+                <div class="run-level-specs">
+                  <div class="run-spec"><span>Koşu</span><b>${esc(lvl.jog)}</b></div>
+                  <div class="run-spec"><span>Yürüyüş</span><b>${esc(lvl.walk)}</b></div>
+                  <div class="run-spec"><span>Tur / Set</span><b>${esc(lvl.rounds)}</b></div>
+                  <div class="run-spec"><span>Eğim</span><b>${esc(lvl.incline)}</b></div>
+                </div>
+                <p class="run-level-total">${esc(lvl.total)}</p>
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+      <ul class="run-rules">
+        ${RUNNING_PROTOCOL.rules.map((r) => `<li>${esc(r)}</li>`).join("")}
+      </ul>
+    `;
+  }
 
   $("adaptation-context").textContent =
     `${ui.week}. hafta (Post-Op ${postOpWeek(ui.week)}. hafta · ${stage.stage}. Aşama) · ${DAYS[ui.day].day}. Seçili hafta ve günün otoregülasyon ayarları.`;
@@ -969,21 +1142,21 @@ function renderProgram() {
       <span>01</span>
       <div>
         <h3>Güray Aydın Hipertrofi Max &amp; RIR / Failure Yoğunluk Yönetimi</h3>
-        <p>Programdaki tüm setler çalışma setleridir; her ana hareketten önce kası yormadan eklemi hedef ağırlığa hazırlayan en az 2 kademeli ısınma seti zorunludur. Çok eklemli ağır bileşik hareketlerde form bozulmasını önlemek için setler <strong>RIR 1-2</strong> noktasında kesilir. Makineli/ikincil üst gövde hareketlerinde <strong>Failure</strong> (tam tükeniş), eklem riski taşımayan izole omuz/arka omuz hareketlerinde <strong>Beyond Failure</strong> (yarım tekrarlar) uygulanır. Alt gövde ACL hareketlerinde dinamik diz valgusunu önlemek için kesinlikle <strong>RIR 2-3</strong> (teknik tükeniş) korunur.</p>
+        <p>Programdaki tüm setler çalışma setleridir; her ana hareketten önce kası yormadan eklemi hedef ağırlığa hazırlayan en az 2 kademeli ısınma seti zorunludur. Çok eklemli ağır bileşik hareketlerde form bozulmasını önlemek için setler <strong>RIR 1-2</strong> noktasında kesilir. Makineli/ikincil üst gövde hareketlerinde <strong>Failure</strong> (tam tükeniş), eklem riski taşımayan izole omuz/arka omuz hareketlerinde <strong>Beyond Failure</strong> (yarım tekrarlar) uygulanır. Alt gövde ACL hareketlerinde dinamik diz valgusunu önlemek için kesinlikle <strong>RIR 1-2</strong> (teknik tükeniş) korunur.</p>
       </div>
     </div>
     <div class="program-rule">
       <span>02</span>
       <div>
-        <h3>Hamstring Otogrefti Koruma &amp; Biyomekanik Kurallar</h3>
-        <p>Çift bacakta sağlam sol bacağın yükü domine etmesini ve sağ bacaktaki titremeyi (artrojenik kas inhibisyonu) çözmek için "2 Yukarı - 1 Aşağı" (çift bacak konsantrik, sağ bacak 3 sn eksantrik) ve tek bacak izole çalışma esastır. Kapalı zincir itişlerde (Leg Press, Box Squat) diz bükülme açısı <strong>0°–90°</strong> aralığını aşmamalıdır. Semitendinosus/gracilis grefti nedeniyle <strong>Adductor (bacak içe kapatma) makinesi kesinlikle yapılmaz</strong>. Üst gövde itişlerinde dizden kuvvet alma (leg drive) refleksi devre dışı bırakılır.</p>
+        <h3>Hamstring Otogrefti, Tek Bacak Leg Extension &amp; Biyomekanik Kurallar</h3>
+        <p>Tek bacak hareketlerde (Leg Press, Leg Extension, Leg Curl, Kalf) her zaman <strong>önce ameliyatlı sağ bacakla</strong> girilir, sol bacak sağın çıkardığı kilo ve tekrarda kesilir. Post-Op 17. haftadan (7. hafta) itibaren doktor onayıyla Salı ve Cumartesi günlerine eklenen <strong>Tek Bacak Leg Extension</strong> ile kuadriseps eksiği kapatılır (önce 90°–45°, ağrısızsa 90°–0°). Kapalı zincir itişlerde diz bükülme açısı <strong>0°–90°</strong> aralığını aşmaz; <strong>Adductor (bacak içe kapatma) makinesi kesinlikle yapılmaz</strong> (yerine izometrik top sıkıştırma uygulanır).</p>
       </div>
     </div>
     <div class="program-rule">
       <span>03</span>
       <div>
         <h3>Beslenme, Takviye &amp; Eklem Homeostazı (Otoregülasyon)</h3>
-        <p>Günlük sabit <strong>5 gram kreatin monohidrat</strong>, antrenman içi/sonrası <strong>elektrolit</strong>, kıkırdak sinovyal sıvı difüzyonu için <strong>3,5–4 litre su</strong> ve kas protein sentezi için <strong>~170–210g protein</strong> (1.8–2.2 g/kg) hedeflenir. Sistemik aşırı yorgunlukta o haftaki Failure setleri geçici olarak RIR 1-2'ye çekilir. Alt vücut seansı sonrası dizde 24 saati aşan sıcaklık artışı, şişlik (efüzyon) veya sabah sertliği oluşursa sonraki antrenmanda alt vücut ağırlıkları <strong>%10–15</strong> düşürülür.</p>
+        <p>Günlük sabit <strong>5 gram kreatin monohidrat</strong>, antrenman içi/sonrası <strong>elektrolit</strong>, akşam <strong>200 mg magnezyum</strong>, kıkırdak sinovyal sıvı difüzyonu için <strong>3,5–4 litre su</strong> ve kas protein sentezi için <strong>~170–210g protein</strong> (1.8–2.2 g/kg) hedeflenir. Alt vücut veya koşu bandı seansı sonrası dizde 24 saati aşan şişlik (efüzyon) veya sabah sertliği oluşursa sonraki seansta alt vücut ağırlıkları <strong>%10–15</strong> düşürülür ve koşuda bir önceki seviyeye dönülür.</p>
       </div>
     </div>
   `;
@@ -992,7 +1165,16 @@ function renderProgram() {
 function renderHistory() {
   renderWeekSelectors();
   const hasContent = (s) =>
-    recorded(s).length || s.note || s.next || s.skipped || s.date || s.bike;
+    recorded(s).length ||
+    s.note ||
+    s.next ||
+    s.skipped ||
+    s.date ||
+    s.bike ||
+    s.runLevel ||
+    s.early_s3_footwork ||
+    s.early_s3_pogo ||
+    s.early_s3_wall_pass;
   const all = Object.entries(data.sessions).filter(([, s]) => hasContent(s)),
     done = all.flatMap(([, s]) => recorded(s)).filter(([, e]) => e.done),
     volume = done.reduce(
@@ -1070,7 +1252,10 @@ function renderHistory() {
     const { archive, w, d, dayInfo, date, planned } = i;
     const setRows = recorded(s).filter(([ek]) => matchesFilter(ek)),
       doneCount = setRows.filter(([, e]) => e.done).length,
-      draftCount = setRows.length - doneCount;
+      draftCount = setRows.length - doneCount,
+      earlyS3Count = EARLY_STAGE3_PROTOCOL.items.filter(
+        (it) => s[it.id],
+      ).length;
     const dateHtml = date
       ? `<span class="history-weekday">${esc(date.toLocaleDateString("tr-TR", { weekday: "long" }))}</span><strong>${esc(date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }))}</strong>${planned ? "<small>takvimdeki gün</small>" : ""}`
       : `<span class="history-weekday">${esc(dayInfo.day)}</span><strong>Tarih girilmedi</strong>`;
@@ -1083,6 +1268,12 @@ function renderHistory() {
         : "",
       draftCount
         ? `<span class="history-chip">${draftCount} taslak set</span>`
+        : "",
+      s.runLevel
+        ? `<span class="history-chip is-done">Koşu Bandı Seviye ${esc(s.runLevel)}</span>`
+        : "",
+      earlyS3Count
+        ? `<span class="history-chip">Erken 3. Aşama ${earlyS3Count}/3</span>`
         : "",
       empty ? '<span class="history-chip is-empty">Kayıt yok</span>' : "",
       s.bike
@@ -1169,7 +1360,7 @@ function render() {
   if (blocked)
     document
       .querySelectorAll(
-        "main input,main textarea,main [data-alt],main [data-plus],main [data-minus],main [data-done]",
+        "main input,main textarea,main [data-alt],main [data-plus],main [data-minus],main [data-done],main [data-run-level]",
       )
       .forEach((el) => (el.disabled = true));
 }
@@ -1180,7 +1371,7 @@ function selectSession(week, day) {
     data.maxWeek = ui.week;
   }
   ui.day = Number(day);
-  ui.open = [DAYS[ui.day].rows[0][0]];
+  ui.open = [getDayRows(ui.week, ui.day)[0][0]];
   saveUI();
   render();
 }
@@ -1194,7 +1385,7 @@ function addNewWeek() {
   }
   data.maxWeek = currentMax + 1;
   ui.week = data.maxWeek;
-  ui.open = [DAYS[ui.day].rows[0][0]];
+  ui.open = [getDayRows(ui.week, ui.day)[0][0]];
   persist();
   saveUI();
   render();
@@ -1248,7 +1439,7 @@ function exportData() {
   toast("Yedek dosyası indiriliyor.");
 }
 
-function confirm(message) {
+function askConfirm(message) {
   return new Promise((resolve) => {
     $("confirm-message").textContent = message;
     $("confirm-dialog").showModal();
@@ -1315,7 +1506,8 @@ document.addEventListener("click", async (e) => {
     mutate((s) => {
       if (was) {
         delete s.skipped;
-        if (s.date === planned && !recorded(s).length) delete s.date;
+        if (s.date === planned && !recorded(s).length && !s.runLevel)
+          delete s.date;
       } else {
         s.skipped = true;
         if (!s.date) s.date = planned;
@@ -1326,6 +1518,30 @@ document.addEventListener("click", async (e) => {
       was
         ? "Spora gitmedim işareti kaldırıldı."
         : "Bu gün 'spora gitmedim' olarak kaydedildi.",
+    );
+    return;
+  }
+  if (b.dataset.runLevel) {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const level = b.dataset.runLevel;
+    const clearing = session().runLevel === level;
+    mutate((s) => {
+      if (clearing) {
+        delete s.runLevel;
+      } else {
+        s.runLevel = level;
+        if (!s.date) s.date = new Date().toLocaleDateString("en-CA");
+      }
+    });
+    renderRunningCard();
+    renderHeroDashboard();
+    toast(
+      clearing
+        ? `Seviye ${level} koşu kaydı kaldırıldı.`
+        : `Koşu Bandı Seviye ${level} bu seansa kaydedildi.`,
     );
     return;
   }
@@ -1437,14 +1653,25 @@ document.addEventListener("change", (e) => {
   if (t.dataset?.warmupItem) {
     if (blocked) return;
     const itemId = t.dataset.warmupItem;
+    const activeItems = getWarmupForWeek(ui.week).items;
     mutate((s) => {
       if (t.checked) s[itemId] = true;
       else delete s[itemId];
-      // Eski "warmup" bayrağı yalnızca 3 adım da tamamsa açık kalır.
-      if (WARMUP_PROTOCOL.items.every((it) => s[it.id])) s.warmup = true;
+      // Eski "warmup" bayrağı yalnızca aktif haftanın tüm ısınma adımları tamamsa açık kalır.
+      if (activeItems.every((it) => s[it.id])) s.warmup = true;
       else delete s.warmup;
     });
     renderTraining();
+    return;
+  }
+  if (t.dataset?.earlyS3Item) {
+    if (blocked) return;
+    const itemId = t.dataset.earlyS3Item;
+    mutate((s) => {
+      if (t.checked) s[itemId] = true;
+      else delete s[itemId];
+    });
+    renderEarlyStage3Card();
     return;
   }
   if (t.dataset?.criterion) {
@@ -1455,6 +1682,7 @@ document.addEventListener("change", (e) => {
     else delete data.criteria[cid];
     persist();
     renderStageBanner();
+    renderRunningCard();
     if (ui.view === "program") renderProgram();
     toast(
       t.checked
@@ -1562,12 +1790,13 @@ for (const f of [
     if (["physio", "reduce", "skipped"].includes(f)) render();
   });
 
-// "Isınma tamam" kutusu: işaretlenince 3 adımı da işaretler, kaldırılınca üçünü de temizler.
+// "Isınma tamam" kutusu: aktif haftanın tüm ısınma adımlarını birlikte işaretler/temizler.
 $("warmup").addEventListener("input", (e) => {
   if (blocked) return;
   const on = e.target.checked;
+  const activeItems = getWarmupForWeek(ui.week).items;
   mutate((s) => {
-    for (const it of WARMUP_PROTOCOL.items) {
+    for (const it of activeItems) {
       if (on) s[it.id] = true;
       else delete s[it.id];
     }
@@ -1642,7 +1871,7 @@ $("import-file").onchange = async (e) => {
     if (file.size > 512000) throw Error("Dosya çok büyük.");
     const next = normalize(JSON.parse(await file.text()));
     if (
-      !(await confirm(
+      !(await askConfirm(
         "Bu cihazın kayıtları yüklediğin yedekle birleştirilecek/güncellenecek. Mevcut kayıtların ayrı bir kurtarma yedeğine alınır. Buluta bağlıysan değişiklikler eşitlenir.",
       ))
     )
