@@ -44,7 +44,7 @@ function app({ demo = false, stored = {}, quota = false } = {}) {
       throw new Error("QuotaExceededError");
     };
   w.eval(
-    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,getStageForWeek,postOpWeek,prescription,icon,getExerciseVisual}=window.__deps;\n" +
+    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,STAGE2_UPGRADE_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,postOpWeek,prescription,icon,getExerciseVisual}=window.__deps;\n" +
       src,
   );
   return {
@@ -71,11 +71,9 @@ const click = (a, selector) => {
 
 test("complete flow: log ACL & hypertrophy sets, switch days, verify background & embedded history", () => {
   let a = app();
-  // Default theme is dark and day is 0 (Tuesday)
   assert.equal(a.d.documentElement.dataset.theme, "dark");
   assert.equal(a.d.body.dataset.day, "0");
 
-  // Hero showcase renders 3 cards on main training view
   assert.equal(a.d.getElementById("hero-showcase").hidden, false);
   assert.equal(a.d.getElementById("hero-weekly-pct").textContent, "0%");
   assert.equal(a.d.getElementById("hero-weekly-volume").textContent, "0 kg");
@@ -86,13 +84,11 @@ test("complete flow: log ACL & hypertrophy sets, switch days, verify background 
   );
   assert.equal(a.d.querySelectorAll(".hero-prog-item").length, 4);
 
-  // Toggle theme to light and back to dark
   click(a, "#theme-toggle");
   assert.equal(a.d.documentElement.dataset.theme, "light");
   click(a, "#theme-toggle");
   assert.equal(a.d.documentElement.dataset.theme, "dark");
 
-  // Log set on first exercise of Day A (leg_press_ecc)
   fill(a, input("leg_press_ecc-0", "kg"), "20");
   fill(a, input("leg_press_ecc-0", "reps"), "12");
   click(a, '[data-done="leg_press_ecc-0"]');
@@ -101,7 +97,6 @@ test("complete flow: log ACL & hypertrophy sets, switch days, verify background 
     true,
   );
 
-  // Switch to Day B (Thursday) -> background day updates to 1 and hero program title updates
   click(a, '[data-day="1"]');
   assert.equal(a.d.body.dataset.day, "1");
   assert.equal(a.d.querySelectorAll(".hero-prog-item.is-done").length, 0);
@@ -112,13 +107,11 @@ test("complete flow: log ACL & hypertrophy sets, switch days, verify background 
   click(a, '[data-day="0"]');
   assert.equal(a.d.querySelector(input("leg_press_ecc-0", "kg")).value, "20");
 
-  // Reload with stored state
   const stored = a.w.localStorage.getItem(KEY);
   a.close();
   a = app({ stored: { [KEY]: stored } });
   assert.equal(a.d.querySelector(input("leg_press_ecc-0", "kg")).value, "20");
 
-  // Check History view includes both new entry AND Tamer's embedded historical logs (e.g. 65 kg × 10 tekrar from H4-0)
   click(a, '[data-view="history"]');
   assert.equal(a.d.getElementById("hero-showcase").hidden, true);
   const historyText = a.d.getElementById("history-list").textContent;
@@ -155,12 +148,34 @@ test("dashboard completion and volume use workout records, not preview defaults 
 test("unlimited week addition and 4-stage periodization transitions work", () => {
   const a = app();
   assert.match(a.d.getElementById("stage-banner").textContent, /1\. AŞAMA/);
+  assert.equal(a.d.getElementById("running-protocol-card").hidden, true);
+  assert.equal(a.d.getElementById("early-stage3-card").hidden, true);
 
-  // Select week 7 -> Stage 2 (Linear Running Progression)
+  // Select week 7 -> Post-Op Week 17 (Stage 2) auto-upgrade
   const weekSelect = a.d.getElementById("week");
   weekSelect.value = "7";
   weekSelect.dispatchEvent(new a.w.Event("change", { bubbles: true }));
   assert.match(a.d.getElementById("stage-banner").textContent, /2\. AŞAMA/);
+  assert.equal(a.d.getElementById("running-protocol-card").hidden, false);
+  assert.equal(a.d.getElementById("early-stage3-card").hidden, false);
+
+  // Verify 10-min warm-up (2 steps: bike + reverse walk) and Unilateral Leg Extension on Tuesday & Saturday
+  assert.equal(a.d.querySelectorAll("[data-warmup-item]").length, 2);
+  assert.ok(a.d.getElementById("exercise-uni_leg_extension"));
+  assert.ok(a.d.getElementById("exercise-bulgarian_split_squat"));
+
+  // Log treadmill running level 3
+  click(a, '[data-run-level="3"]');
+  assert.equal(a.w.fitnessApp.getData().sessions["7-0"].runLevel, "3");
+  assert.match(
+    a.d.getElementById("running-status-badge").textContent,
+    /Seviye 3/,
+  );
+
+  // Switch to Saturday on Week 7 -> verify 2nd frequency Unilateral Leg Extension & Drop Land
+  click(a, '[data-day="2"]');
+  assert.ok(a.d.getElementById("exercise-uni_leg_extension"));
+  assert.ok(a.d.getElementById("exercise-drop_land"));
 
   // Add a new week beyond default maxWeek (22 -> 23, Stage 4)
   click(a, "#add-week");
@@ -246,7 +261,6 @@ test("corrupt local data is not overwritten and cannot sync", () => {
 
 test("all 3 days render exercise visuals and prior references from archived logs", () => {
   const a = app();
-  // Day A has 9 exercises, Day B has 9, Day C has 8
   const expectedCounts = [9, 9, 8];
   for (const day of [0, 1, 2]) {
     click(a, `[data-day="${day}"]`);
@@ -256,7 +270,6 @@ test("all 3 days render exercise visuals and prior references from archived logs
         expectedCounts[day],
     );
   }
-  // Check that incline_db_press on Day 0 shows prior reference from archived chest log (65 kg × 10 tekrar)
   click(a, '[data-day="0"]');
   assert.match(
     a.d.getElementById("exercise-incline_db_press").textContent,
@@ -301,7 +314,7 @@ test("old warm-up flag does not pre-tick the three warm-up steps, and each step 
   a.close();
 });
 
-test("'Isınma tamam' checklist box ticks and clears all three steps together", () => {
+test("'Isınma tamam' checklist box ticks and clears all active warm-up steps together", () => {
   const a = app();
   const box = a.d.getElementById("warmup");
   box.checked = true;
