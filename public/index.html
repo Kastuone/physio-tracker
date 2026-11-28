@@ -17,7 +17,167 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=8" />
+    <link rel="stylesheet" href="/studio.css?v=9" />
+    <style>
+      /* Stage 2+ Treadmill Running Protocol & Early Stage 3 Cards (Dark & Light Theme Compatible) */
+      .running-card,
+      .early-s3-card {
+        margin-top: 1.15rem;
+      }
+      .run-meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.9rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 10px;
+        background: rgba(225, 29, 72, 0.08);
+        border: 1px solid rgba(225, 29, 72, 0.25);
+      }
+      .run-meta-bar p {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+      }
+      .run-day-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        background: rgba(225, 29, 72, 0.16);
+        color: #fb7185;
+      }
+      .run-level-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.75rem;
+      }
+      .run-level-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.9rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.025);
+        transition:
+          border-color 0.18s ease,
+          background-color 0.18s ease,
+          transform 0.18s ease;
+      }
+      .run-level-card.is-selected {
+        border-color: #e11d48;
+        background: rgba(225, 29, 72, 0.1);
+      }
+      .run-level-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .run-level-head strong {
+        font-size: 0.92rem;
+        line-height: 1.3;
+      }
+      .run-level-specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        margin: 0.15rem 0;
+      }
+      .run-spec {
+        padding: 0.42rem 0.55rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .run-spec span {
+        display: block;
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.7;
+      }
+      .run-spec b {
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      .run-level-total {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #fb7185;
+        margin: 0;
+      }
+      .run-level-cue {
+        font-size: 0.8rem;
+        line-height: 1.4;
+        opacity: 0.82;
+        margin: 0;
+      }
+      .run-select-btn {
+        margin-top: auto;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: transparent;
+        color: inherit;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .run-level-card.is-selected .run-select-btn {
+        background: #e11d48;
+        border-color: #e11d48;
+        color: #ffffff;
+      }
+      .run-rules {
+        margin: 0.9rem 0 0;
+        padding-left: 1.15rem;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        opacity: 0.84;
+      }
+      .run-rules li + li {
+        margin-top: 0.3rem;
+      }
+      .early-s3-note {
+        margin: 0.85rem 0 0;
+        padding: 0.65rem 0.85rem;
+        border-radius: 10px;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        background: rgba(251, 191, 36, 0.08);
+      }
+      html[data-theme="light"] .run-level-card {
+        border-color: rgba(15, 23, 42, 0.12);
+        background: rgba(15, 23, 42, 0.02);
+      }
+      html[data-theme="light"] .run-level-card.is-selected {
+        border-color: #e11d48;
+        background: rgba(225, 29, 72, 0.07);
+      }
+      html[data-theme="light"] .run-spec {
+        background: rgba(15, 23, 42, 0.045);
+      }
+      html[data-theme="light"] .run-select-btn {
+        border-color: rgba(15, 23, 42, 0.18);
+      }
+      html[data-theme="light"] .run-day-pill,
+      html[data-theme="light"] .run-level-total {
+        color: #be123c;
+      }
+      html[data-theme="light"] .early-s3-note {
+        border-color: rgba(217, 119, 6, 0.3);
+        background: rgba(254, 243, 199, 0.6);
+      }
+    </style>
   </head>
   <body data-day="0">
     <!-- Subtle Day-Specific Fitness Background Stage -->
@@ -252,12 +412,16 @@
           </div>
           <div class="training-layout">
             <div class="training-main">
-              <!-- Mandatory 15-min Pre-Workout Neuromuscular Prep -->
+              <!-- Pre-Workout Neuromuscular Prep (15 dk on Weeks 1-6, 10 dk Bike + Reverse Walk on Week 7+) -->
               <details class="warmup-card" id="warmup-protocol-card">
                 <summary class="warmup-summary">
                   <div>
-                    <span class="warmup-tag">HER 3 GÜN ZORUNLU · 15 DK</span>
-                    <h2>Antrenman Öncesi Nöromüsküler Hazırlık</h2>
+                    <span class="warmup-tag" id="warmup-tag"
+                      >HER 3 GÜN ZORUNLU · 15 DK</span
+                    >
+                    <h2 id="warmup-title">
+                      Antrenman Öncesi Nöromüsküler Hazırlık
+                    </h2>
                   </div>
                   <span class="warmup-status" id="warmup-status-badge"
                     >Hazırlık</span
@@ -271,6 +435,51 @@
                 <span id="exercise-meta"></span>
               </div>
               <div id="exercise-list" class="exercise-list"></div>
+
+              <!-- Stage 2+ Treadmill Running Protocol (Levels 1-5, Auto-enabled from Week 7 / Post-Op 17) -->
+              <details
+                class="warmup-card running-card"
+                id="running-protocol-card"
+                hidden
+              >
+                <summary class="warmup-summary">
+                  <div>
+                    <span class="warmup-tag" id="running-tag"
+                      >HAFTADA 2 GÜN · KOŞU BANDI (SEVİYE 1–5)</span
+                    >
+                    <h2 id="running-title">
+                      Doğrusal Koşu Bandı Protokolü (Seviye 1–5)
+                    </h2>
+                  </div>
+                  <span class="warmup-status" id="running-status-badge"
+                    >Seçilmedi</span
+                  >
+                </summary>
+                <div class="warmup-body" id="running-protocol-body"></div>
+              </details>
+
+              <!-- Doctor-Approved Early Stage 3 Touches (Active on Weeks 7-13 / Post-Op 17-23) -->
+              <details
+                class="warmup-card early-s3-card"
+                id="early-stage3-card"
+                hidden
+              >
+                <summary class="warmup-summary">
+                  <div>
+                    <span class="warmup-tag" id="early-s3-tag"
+                      >DOKTOR ONAYLI ERKEN 3. AŞAMA · 10 DK</span
+                    >
+                    <h2 id="early-s3-title">
+                      Kontrollü Atletizm &amp; Hafif Topla Temas Bloğu
+                    </h2>
+                  </div>
+                  <span class="warmup-status" id="early-s3-status-badge"
+                    >0/3 adım</span
+                  >
+                </summary>
+                <div class="warmup-body" id="early-s3-list"></div>
+              </details>
+
               <details class="session-notes">
                 <summary>
                   Seans notları &amp; diz takibi <span data-icon="plus"></span>
@@ -284,10 +493,10 @@
                       type="number"
                       min="0"
                       step="0.5"
-                      placeholder="10-12"
+                      placeholder="5-12"
                     /><small
-                      >Antrenman başı Seviye 4 yüksek kadans ısınma
-                      süresi.</small
+                      >Antrenman başı bisiklet ısınma süresi (17. hf+: 5 dk
+                      bisiklet + 5 dk geri yürüyüş).</small
                     ></label
                   >
                   <label
@@ -295,7 +504,7 @@
                       id="note"
                       rows="3"
                       maxlength="5000"
-                      placeholder="Sağ bacak eksantrik kontrolü, üst gövde RIR/Failure durumu..."
+                      placeholder="Sağ bacak eksantrik kontrolü, Leg Extension açısı, koşu bandı ve üst gövde durumu..."
                     ></textarea></label
                   ><label
                     >Ertesi sabah diz durumu (efüzyon / sertlik)<textarea
@@ -387,14 +596,17 @@
                   hazırlayan en az 2 kademeli ısınma seti uygula.
                 </p>
                 <label class="checkline"
-                  ><input type="checkbox" id="warmup" autocomplete="off" />15 dk
-                  nöromüsküler hazırlık tamam</label
+                  ><input type="checkbox" id="warmup" autocomplete="off" /><span
+                    id="warmup-check-label"
+                    >15 dk nöromüsküler hazırlık tamam</span
+                  ></label
                 >
                 <details>
                   <summary>Seans sonu &amp; toparlanma</summary>
                   <p>
-                    Günlük 5g kreatin monohidrat, 3.5-4L su + elektrolit ve
-                    ~170-210g protein hedefini tamamla. Dizde ödem kontrolü yap.
+                    Günlük 5g kreatin monohidrat, 3.5-4L su + elektrolit, akşam
+                    200mg magnezyum ve ~170-210g protein hedefini tamamla. Dizde
+                    ödem kontrolü yap.
                   </p>
                   <label class="checkline"
                     ><input
@@ -428,6 +640,10 @@
             </div>
           </div>
           <div id="program-days"></div>
+          <section
+            id="program-running-guide"
+            class="adaptations running-guide-section"
+          ></section>
           <section class="adaptations start-date-panel">
             <h2>Takvim: program başlangıcı</h2>
             <label class="start-date-field"
@@ -579,6 +795,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=8"></script>
+    <script type="module" src="/app.js?v=9"></script>
   </body>
 </html>
