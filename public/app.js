@@ -5,24 +5,36 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=9";
+} from "./sync-core.js?v=10";
 import {
   DAYS,
   EXERCISES,
   STAGES,
   WARMUP_PROTOCOL,
+  SURGERY_DATE,
   STAGE2_UPGRADE_WEEK,
+  STAGE3A_START_WEEK,
+  STAGE3B_START_WEEK,
   RUNNING_PROTOCOL,
   EARLY_STAGE3_PROTOCOL,
+  OUTDOOR_DRILLS_PROTOCOL,
+  LSI_TEST_EXERCISES,
+  CLINICAL_MILESTONES,
+  ACTIVE_RESTRICTIONS,
+  formatRunLevel,
+  formatRunLevelShort,
   getWarmupForWeek,
   getDayRows,
   getDayFocus,
   getStageForWeek,
+  getSubPhaseForWeek,
   postOpWeek,
+  postOpWeekForDate,
+  programWeekForDate,
   prescription,
-} from "./program.js?v=9";
-import { icon } from "./icons.js?v=9";
-import { getExerciseVisual } from "./exercise-visuals.js?v=9";
+} from "./program.js?v=10";
+import { icon } from "./icons.js?v=10";
+import { getExerciseVisual } from "./exercise-visuals.js?v=10";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -285,12 +297,60 @@ function sessionDate(key, s) {
 function setNumber(ek) {
   return Number(ek.split("-").at(-1));
 }
-// "25 / 30 / 35 kg × 12 / 10 / 10 tekrar" biçimi: her set ayrı görünür.
+function postOp(w) {
+  return postOpWeek(w, data.startDate);
+}
+function loadMeta(id) {
+  const ex = EXERCISES[id];
+  const unit = ex?.loadUnit || "kg";
+  const label = ex?.loadLabel || "AĞIRLIK";
+  return {
+    unit,
+    label,
+    isBodyweight: !!ex?.bodyweight || unit === "cm",
+  };
+}
+function entryLoad(e) {
+  return e?.cm ?? e?.kg ?? "";
+}
+function countsTowardVolume(id) {
+  const ex = EXERCISES[id];
+  return ex?.unitLabel !== "sn" && !ex?.bodyweight && ex?.loadUnit !== "cm";
+}
+function epley1RM(kg, reps) {
+  const w = Number(kg);
+  const r = Number(reps);
+  if (!Number.isFinite(w) || !Number.isFinite(r) || w <= 0 || r <= 0)
+    return null;
+  return w * (1 + r / 30);
+}
+function calcLsiMetrics(rec) {
+  const r1 = epley1RM(rec?.rKg, rec?.rReps);
+  const l1 = epley1RM(rec?.lKg, rec?.lReps);
+  const lsi = r1 && l1 ? (r1 / l1) * 100 : null;
+  return { r1, l1, lsi };
+}
+function lsiBadge(lsi) {
+  if (lsi === null) return { text: "Veri bekleniyor", cls: "lsi-empty" };
+  const pct = `%${lsi.toFixed(1)}`;
+  if (lsi >= 90) return { text: `${pct} · 8. Ay Final Bandı ✓`, cls: "lsi-high" };
+  if (lsi >= 85) return { text: `${pct} · 6. Ay ≥ %85 Eşiği ✓`, cls: "lsi-mid" };
+  if (lsi >= 80) return { text: `${pct} · Gelişiyor (%80–85)`, cls: "lsi-warn" };
+  return { text: `${pct} · Asimetri (< %80)`, cls: "lsi-low" };
+}
+// "25 / 30 / 35 kg × 12 / 10 / 10 tekrar" (veya drop_land için "20 / 30 cm × 8 / 8 tekrar")
 function performanceSets(entries, id) {
   const unit = EXERCISES[id]?.unitLabel || "tekrar",
+    lm = loadMeta(id),
     list = [...entries].sort(([a], [b]) => setNumber(a) - setNumber(b));
   return {
-    kg: list.map(([, e]) => e.kg ?? "—").join(" / "),
+    kg: list
+      .map(([, e]) => {
+        const val = entryLoad(e);
+        return val === "" ? "—" : val;
+      })
+      .join(" / "),
+    loadUnit: lm.unit,
     reps: list.map(([, e]) => e.reps ?? e.seconds ?? "—").join(" / "),
     unit,
   };
@@ -351,8 +411,10 @@ function prior(id) {
 }
 
 const performance = (e, id) => {
-  const unit = EXERCISES[id]?.unitLabel || "tekrar";
-  return `${e.kg ?? "—"} kg × ${e.reps ?? e.seconds ?? "—"} ${unit}`;
+  const unit = EXERCISES[id]?.unitLabel || "tekrar",
+    lm = loadMeta(id),
+    loadVal = entryLoad(e);
+  return `${loadVal === "" ? "—" : loadVal} ${lm.unit} × ${e.reps ?? e.seconds ?? "—"} ${unit}`;
 };
 
 const shortWeekday = (d) => d.toLocaleDateString("tr-TR", { weekday: "short" });
@@ -372,7 +434,7 @@ function daySummaries() {
       if (!doneEntries.length && !s.skipped && !s.runLevel) return null;
       const volume = doneEntries.reduce((sum, [entryKey, entry]) => {
         const id = entryKey.replace(/-\d+$/, "");
-        return EXERCISES[id]?.unitLabel === "sn"
+        return !countsTowardVolume(id)
           ? sum
           : sum + Number(entry.kg || 0) * Number(entry.reps || 0);
       }, 0);
@@ -463,7 +525,7 @@ function renderHeroDashboard() {
         const entry = daySession.entries?.[`${row.id}-${n}`];
         if (!entry?.done) continue;
         weekDoneSets++;
-        if (EXERCISES[row.id]?.unitLabel !== "sn")
+        if (countsTowardVolume(row.id))
           weekVolume += Number(entry.kg || 0) * Number(entry.reps || 0);
       }
     }
@@ -528,7 +590,7 @@ function renderHeroDashboard() {
           const stat =
             item.skipped && !item.doneSets
               ? `<span class="hero-day-skip">Spora gitmedim</span>`
-              : `<span><b>${item.doneSets}</b> set${item.runLevel ? ` · Koşu S${esc(item.runLevel)}` : ""}</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
+              : `<span><b>${item.doneSets}</b> set${item.runLevel ? ` · Koşu ${esc(formatRunLevelShort(item.runLevel))}` : ""}</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
           return `<div class="hero-day-row ${item.skipped && !item.doneSets ? "is-skipped" : ""}" data-view="history" role="button" tabindex="0">
               <div class="hero-day-date">${dayText}</div>
               <div class="hero-day-info"><b>${esc(item.title)}</b><small>${esc(sourceLabel(item))}</small></div>
@@ -546,7 +608,9 @@ function renderWeekSelectors() {
     weekEl.innerHTML = Array.from({ length: maxW }, (_, idx) => {
       const w = idx + 1;
       const st = getStageForWeek(w);
-      return `<option value="${w}" ${w === ui.week ? "selected" : ""}>${w}. hafta · ${weekRange(w)} (Post-Op ${postOpWeek(w)}. hf · ${st.stage}. Aşama)</option>`;
+      const sp = getSubPhaseForWeek(w, data.criteria);
+      const phaseTag = sp ? `Faz ${sp.code}` : `${st.stage}. Aşama`;
+      return `<option value="${w}" ${w === ui.week ? "selected" : ""}>Program ${w}. hafta · ${weekRange(w)} (Post-Op ${postOp(w)}. hf · ${phaseTag})</option>`;
     }).join("");
     weekEl.value = String(ui.week);
   }
@@ -557,7 +621,7 @@ function renderWeekSelectors() {
       `<option value="">Tüm dönemler</option><option value="H">Önceki Blok (Arşiv Logları)</option>` +
       Array.from({ length: maxW }, (_, idx) => {
         const w = idx + 1;
-        return `<option value="${w}">${w}. hafta · ${weekRange(w)} (Post-Op ${postOpWeek(w)}. hf)</option>`;
+        return `<option value="${w}">Program ${w}. hafta · ${weekRange(w)} (Post-Op ${postOp(w)}. hf)</option>`;
       }).join("");
     if (
       prevVal === "" ||
@@ -571,42 +635,57 @@ function renderWeekSelectors() {
 
 function renderStageBanner() {
   const stage = getStageForWeek(ui.week);
+  const subPhase = getSubPhaseForWeek(ui.week, data.criteria);
   const totalCrit = stage.criteria.length;
   const doneCrit = stage.criteria.filter((c) => data.criteria?.[c.id]).length;
   const weekAlert = stage.weekAlerts?.[ui.week];
+  const selPostOp = postOp(ui.week);
+  const todayPostOp = postOpWeekForDate(new Date());
+  const todayProg = programWeekForDate(new Date(), data.startDate);
 
   const prevStage = STAGES.find((st) => st.stage === stage.stage - 1);
   const prevIncomplete =
     prevStage && prevStage.criteria.some((c) => !data.criteria?.[c.id]);
 
   $("sidebar-stage-num").innerHTML =
-    `0${stage.stage}<span>AKTİF AŞAMA (POST-OP ${postOpWeek(ui.week)}. HF)</span>`;
+    `0${stage.stage}<span>PROGRAM ${ui.week}. HF · POST-OP ${selPostOp}. HF</span>`;
   $("sidebar-stage-caption").innerHTML =
     stage.stage === 1
       ? "Eksantrik kontrol.<br />Maksimum hipertrofi."
       : stage.stage === 2
-        ? "Doğrusal koşu.<br />%80 LSI &amp; Leg Ext."
+        ? "Doğrusal koşu.<br />Seviye 1–5 (%1 eğim)."
         : stage.stage === 3
-          ? "Çeviklik (COD).<br />Topla saha drilleri."
-          : "Reaktif sprint.<br />Sahaya tam dönüş.";
+          ? subPhase?.code === "3B"
+            ? subPhase.locked
+              ? "Faz 3B Kilitli.<br />6. Ay ≥ %85 LSI."
+              : "Faz 3B Açık.<br />90°/120° &amp; Şut."
+            : "Faz 3A Aktif.<br />6–8 Tekrar &amp; Saha."
+          : "Reaktif sprint.<br />Mart 2027 Sahaya Dönüş.";
 
   $("stage-banner").innerHTML = `
     <div class="stage-banner-main">
       <div class="stage-banner-left">
         <div class="stage-pills">
-          <span class="stage-pill-active">${stage.stage}. AŞAMA</span>
-          <span class="stage-pill-meta">${esc(stage.postOpRange)}</span>
+          <span class="stage-pill-active">${stage.stage}. AŞAMA${subPhase ? ` · ${esc(subPhase.label)}` : ""}</span>
+          <span class="stage-pill-counter">Program ${ui.week}. Hafta <small>(Başlangıç: ${esc(data.startDate)})</small></span>
+          <span class="stage-pill-counter is-postop">Post-Op ${selPostOp}. Hafta <small>(Ameliyat: ${SURGERY_DATE})</small></span>
           <span class="stage-pill-progress">${doneCrit}/${totalCrit} aşama kriteri tamam</span>
         </div>
         <h2>${esc(stage.title)}</h2>
         <p>${esc(stage.goal)}</p>
+        <p class="stage-dual-meta">Bugünkü Takvim: <strong>Post-Op ${todayPostOp}. Hafta</strong> (Mart 2027 = Post-Op ~32. Hf / 8. Ay) · <strong>Program ${todayProg}. Hafta</strong> (Mart 2027 = Program 20. Hf)</p>
       </div>
       <div class="stage-banner-actions">
         <button type="button" class="secondary stage-jump-btn" data-jump-roadmap="1">
-          Aşama &amp; Geçiş Kriterleri ↗
+          Aşama &amp; LSI Takibi ↗
         </button>
       </div>
     </div>
+    ${
+      subPhase?.locked
+        ? `<div class="stage-alert stage-alert-warn"><strong>FAZ 3B KİLİTLİ:</strong> 6. ay izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama şartı karşılandığında Program &amp; Aşamalar sekmesinden kilit açılır.</div>`
+        : ""
+    }
     ${
       weekAlert
         ? `<div class="stage-alert" role="status"><strong>AŞAMA GEÇİŞ &amp; KİLOMETRE TAŞI BİLDİRİMİ:</strong> ${esc(weekAlert)}</div>`
@@ -683,7 +762,7 @@ function renderRunningCard() {
   $("running-tag").textContent = RUNNING_PROTOCOL.tag;
   $("running-title").textContent = RUNNING_PROTOCOL.title;
   $("running-status-badge").textContent = selected
-    ? `Seviye ${selected} kaydedildi ✓`
+    ? `${formatRunLevel(selected)} kaydedildi ✓`
     : isRunDay
       ? "Bugün koşu günü"
       : "Opsiyonel gün";
@@ -696,7 +775,7 @@ function renderRunningCard() {
       <span class="run-day-pill">${
         isRunDay
           ? "Planlı Koşu Günü (Salı / Cumartesi)"
-          : "Perşembe: Ağırlık Odaklı (Koşu Opsiyonel)"
+          : "Perşembe: Ağırlık Odaklı (Eğimli Yürüyüş Opsiyonel)"
       }</span>
     </div>
     <div class="run-level-grid">
@@ -704,11 +783,24 @@ function renderRunningCard() {
         .map((lvl) => {
           const isSelected = selected === lvl.level;
           const passedCrit = !!data.criteria?.[lvl.criterionId];
+          const isFaz3A = lvl.phase === "3A";
+          const btnLabel =
+            lvl.level === "3a_cont"
+              ? "Faz 3A Kesintisiz"
+              : lvl.level === "3a_speed"
+                ? "Faz 3A Hız (4×4 dk)"
+                : `Seviye ${lvl.level}`;
           return `
-            <article class="run-level-card ${isSelected ? "is-selected" : ""}">
+            <article class="run-level-card ${isSelected ? "is-selected" : ""} ${isFaz3A ? "is-phase-3a" : ""}">
               <div class="run-level-head">
                 <strong>${esc(lvl.name)}</strong>
-                ${passedCrit ? '<span class="target-tag">Onaylı ✓</span>' : ""}
+                ${
+                  passedCrit
+                    ? '<span class="target-tag">Tamamlandı ✓</span>'
+                    : isFaz3A
+                      ? '<span class="target-tag is-active-tag">Faz 3A Hedef</span>'
+                      : ""
+                }
               </div>
               <div class="run-level-specs">
                 <div class="run-spec"><span>Koşu (Jog)</span><b>${esc(lvl.jog)}</b></div>
@@ -724,7 +816,7 @@ function renderRunningCard() {
                 data-run-level="${lvl.level}"
                 aria-pressed="${isSelected}"
               >
-                ${isSelected ? `Seviye ${lvl.level} Tamamlandı ✓ (Geri Al)` : `Bugün Seviye ${lvl.level} Koşuldu`}
+                ${isSelected ? `${btnLabel} Tamamlandı ✓ (Geri Al)` : `Bugün ${btnLabel} Koşuldu`}
               </button>
             </article>
           `;
@@ -740,48 +832,82 @@ function renderRunningCard() {
 function renderEarlyStage3Card() {
   const card = $("early-stage3-card");
   if (!card) return;
-  const show = ui.week >= STAGE2_UPGRADE_WEEK && ui.week <= 13;
+  const show = ui.week >= STAGE2_UPGRADE_WEEK;
   card.hidden = !show;
   if (!show) return;
 
   const s = session();
-  const items = EARLY_STAGE3_PROTOCOL.items;
-  const doneCount = items.filter((it) => s[it.id]).length;
+  const phase3aItems = OUTDOOR_DRILLS_PROTOCOL.phase3a.items;
+  const phase3bItems = OUTDOOR_DRILLS_PROTOCOL.phase3b.items;
+  const phase3bUnlocked = !!data.criteria?.[OUTDOOR_DRILLS_PROTOCOL.phase3b.unlockCriterionId];
+  const done3a = phase3aItems.filter((it) => s[it.id]).length;
+  const done3b = phase3bItems.filter((it) => s[it.id]).length;
+  const totalVisible = phase3bUnlocked
+    ? phase3aItems.length + phase3bItems.length
+    : phase3aItems.length;
+  const totalDone = phase3bUnlocked ? done3a + done3b : done3a;
 
-  $("early-s3-tag").textContent = EARLY_STAGE3_PROTOCOL.tag;
-  $("early-s3-title").textContent = EARLY_STAGE3_PROTOCOL.title;
+  $("early-s3-tag").textContent = OUTDOOR_DRILLS_PROTOCOL.tag;
+  $("early-s3-title").textContent = OUTDOOR_DRILLS_PROTOCOL.title;
   $("early-s3-status-badge").textContent =
-    doneCount === items.length
-      ? `${items.length}/${items.length} Tamamlandı ✓`
-      : `${doneCount}/${items.length} adım`;
+    totalDone === totalVisible && totalVisible > 0
+      ? `${totalDone}/${totalVisible} Tamamlandı ✓`
+      : `${totalDone}/${totalVisible} dril`;
   $("early-s3-status-badge").className =
-    "warmup-status" + (doneCount === items.length ? " is-complete" : "");
+    "warmup-status" + (totalDone === totalVisible && totalVisible > 0 ? " is-complete" : "");
 
-  $("early-s3-list").innerHTML =
-    `<p class="warmup-intro">${esc(EARLY_STAGE3_PROTOCOL.subtitle)}</p><div class="warmup-grid">` +
-    items
-      .map((it) => {
-        const checked = !!s[it.id];
-        const vis = getExerciseVisual(it.id);
-        return `
-          <div class="warmup-item ${checked ? "is-done" : ""}">
-            <div class="warmup-visual">${vis.svg}</div>
-            <div class="warmup-item-content">
-              <div class="warmup-item-head">
-                <strong>${esc(it.name)}</strong>
-                <span class="target-tag">${esc(it.prescription)}</span>
-              </div>
-              <p>${esc(it.detail)}</p>
-              <label class="checkline warmup-check">
-                <input type="checkbox" autocomplete="off" data-early-s3-item="${it.id}" ${checked ? "checked" : ""} />
-                <span>Tamamlandı</span>
-              </label>
-            </div>
+  const renderDrillItem = (it, locked = false) => {
+    const checked = !!s[it.id];
+    const vis = getExerciseVisual(it.id);
+    return `
+      <div class="warmup-item ${checked ? "is-done" : ""} ${locked ? "is-locked-item" : ""}">
+        <div class="warmup-visual">${vis.svg}</div>
+        <div class="warmup-item-content">
+          <div class="warmup-item-head">
+            <strong>${esc(it.name)}</strong>
+            <span class="target-tag">${esc(it.prescription)}</span>
           </div>
-        `;
-      })
-      .join("") +
-    `</div><p class="early-s3-note"><strong>Güvenlik Kilidi:</strong> ${esc(EARLY_STAGE3_PROTOCOL.note)}</p>`;
+          <p>${esc(it.detail)}</p>
+          <label class="checkline warmup-check">
+            <input type="checkbox" autocomplete="off" data-early-s3-item="${it.id}" ${checked ? "checked" : ""} ${locked ? "disabled" : ""} />
+            <span>${locked ? "Faz 3B Kilitli (6. Ay ≥ %85 LSI)" : "Dışarıda / Sahada Tamamlandı"}</span>
+          </label>
+        </div>
+      </div>
+    `;
+  };
+
+  $("early-s3-list").innerHTML = `
+    <p class="warmup-intro">${esc(OUTDOOR_DRILLS_PROTOCOL.subtitle)}</p>
+    <div class="outdoor-phase-block">
+      <div class="outdoor-phase-head">
+        <span class="phase-pill is-active">${esc(OUTDOOR_DRILLS_PROTOCOL.phase3a.badge)}</span>
+        <strong>${esc(OUTDOOR_DRILLS_PROTOCOL.phase3a.title)}</strong>
+      </div>
+      <div class="warmup-grid">
+        ${phase3aItems.map((it) => renderDrillItem(it, false)).join("")}
+      </div>
+    </div>
+    <div class="outdoor-phase-block ${phase3bUnlocked ? "is-unlocked" : "is-locked"}">
+      <div class="outdoor-phase-head">
+        <span class="phase-pill ${phase3bUnlocked ? "is-active" : "is-locked"}">${
+          phase3bUnlocked
+            ? "FAZ 3B — KİLİT AÇILDI ✓ (6. Ay İzokinetik ≥ %85 LSI)"
+            : esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.badge)
+        }</span>
+        <strong>${esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.title)}</strong>
+      </div>
+      ${
+        !phase3bUnlocked
+          ? `<p class="phase-lock-banner"><strong>Kilit Açma Şartı:</strong> ${esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.unlockNote)}</p>`
+          : ""
+      }
+      <div class="warmup-grid">
+        ${phase3bItems.map((it) => renderDrillItem(it, !phase3bUnlocked)).join("")}
+      </div>
+    </div>
+    <p class="early-s3-note"><strong>Aktif Kısıtlamalar:</strong> ${esc(OUTDOOR_DRILLS_PROTOCOL.note)}</p>
+  `;
 }
 
 function renderExercise(r) {
@@ -801,6 +927,7 @@ function renderExercise(r) {
     ),
     hasEntries = recorded(s).some(([ek]) => ek.startsWith(r.id + "-")),
     unit = ex.unitLabel || "tekrar",
+    lm = loadMeta(r.id),
     repRange = r.lo === r.hi ? `${r.lo} ${unit}` : `${r.lo}-${r.hi} ${unit}`,
     perLegText = ex.perLeg ? " (Her bacak)" : "";
 
@@ -818,6 +945,7 @@ function renderExercise(r) {
         <span class="exercise-badges">
           <span class="cat-badge ${ex.category === "acl" ? "cat-acl" : "cat-upper"}">${ex.category === "acl" ? "ACL · ALT GÖVDE" : "HİPERTROFİ · ÜST GÖVDE"}</span>
           <span class="rir-badge">${esc(r.rir)}</span>
+          ${lm.isBodyweight ? `<span class="rir-badge">AĞIRLIKSIZ · ${esc(lm.label)} (${esc(lm.unit)})</span>` : ""}
         </span>
         <h3>${esc(exerciseName(s, r.id))}</h3>
         <small><strong class="tr-hint">${esc(ex.trHint || vis.turkishTitle)}</strong> <span>·</span> ${esc(ex.group)} <span>·</span> ${r.count} set × ${repRange}${perLegText}</small>
@@ -847,28 +975,40 @@ function renderExercise(r) {
         last
           ? (() => {
               const ps = performanceSets(last.entries, r.id);
-              return `<span>${esc(lastLabel)}</span> <strong>${esc(ps.kg)} kg</strong> <small>× ${esc(ps.reps)} ${esc(ps.unit)} · ${last.entries.length} set</small>`;
+              return `<span>${esc(lastLabel)}</span> <strong>${esc(ps.kg)} ${esc(ps.loadUnit)}</strong> <small>× ${esc(ps.reps)} ${esc(ps.unit)} · ${last.entries.length} set</small>`;
             })()
           : `<span>İLK REFERANSIN</span> Bu hareket için tamamlanmış önceki set yok.`
       }</p>
       <div class="set-table" role="group" aria-label="${esc(exerciseName(s, r.id))} setleri">
         <div class="set-header">
           <span>SET</span>
-          <span>AĞIRLIK <small>kg</small></span>
+          <span>${esc(lm.label)} <small>${esc(lm.unit)}</small></span>
           <span>${unit === "sn" ? "SÜRE <small>sn</small>" : "TEKRAR"}</span>
           <span>RIR</span>
           <span>TAMAM</span>
         </div>
         ${Array.from({ length: r.count }, (_, n) => {
           const ek = `${r.id}-${n}`,
-            e = s.entries?.[ek] || {};
+            e = s.entries?.[ek] || {},
+            loadVal = entryLoad(e);
           return `<div class="set-row ${e.done ? "is-done" : ""}" data-entry="${ek}">
             <span class="set-number">${String(n + 1).padStart(2, "0")}</span>
             ${["kg", "reps", "rir"]
-              .map(
-                (f) =>
-                  `<input type="number" inputmode="${f === "reps" ? "numeric" : "decimal"}" min="0" step="${f === "reps" ? "1" : "any"}" data-field="${f}" value="${esc(e[f])}" placeholder="—" aria-label="${esc(exerciseName(s, r.id))}, ${n + 1}. set ${f === "kg" ? "ağırlık (kg)" : f === "reps" ? (unit === "sn" ? "süre (sn)" : "tekrar") : "RIR"}">`,
-              )
+              .map((f) => {
+                const val = f === "kg" ? loadVal : e[f];
+                const ph = f === "kg" && lm.unit === "cm" ? "0 / 20" : "—";
+                const lbl =
+                  f === "kg"
+                    ? lm.unit === "cm"
+                      ? "kutu yüksekliği (cm)"
+                      : "ağırlık (kg)"
+                    : f === "reps"
+                      ? unit === "sn"
+                        ? "süre (sn)"
+                        : "tekrar"
+                      : "RIR";
+                return `<input type="number" inputmode="${f === "reps" ? "numeric" : "decimal"}" min="0" step="${f === "reps" ? "1" : "any"}" data-field="${f}" value="${esc(val)}" placeholder="${ph}" aria-label="${esc(exerciseName(s, r.id))}, ${n + 1}. set ${lbl}">`;
+              })
               .join("")}
             <button class="done-button" data-done="${ek}" aria-label="${esc(exerciseName(s, r.id))}, ${n + 1}. set ${e.done ? "tamamlandı, geri al" : "tamamla"}" aria-pressed="${!!e.done}">${icon("check")}</button>
           </div>`;
@@ -988,8 +1128,9 @@ function renderTraining() {
   renderRunningCard();
   renderEarlyStage3Card();
 
+  const subPhase = getSubPhaseForWeek(ui.week, data.criteria);
   $("session-kicker").textContent =
-    `${ui.week}. HAFTA · ${weekRange(ui.week)} (POST-OP ${postOpWeek(ui.week)}. HF · ${stage.stage}. AŞAMA) / ${day.day} ${fmtShort(plannedDate(ui.week, ui.day))} (${day.code})`.toLocaleUpperCase(
+    `PROGRAM ${ui.week}. HAFTA · ${weekRange(ui.week)} | POST-OP ${postOp(ui.week)}. HF · ${subPhase ? subPhase.shortLabel : `${stage.stage}. Aşama`} / ${day.day} ${fmtShort(plannedDate(ui.week, ui.day))} (${day.code})`.toLocaleUpperCase(
       "tr",
     );
   const parts = day.title.split(" & ");
@@ -1014,13 +1155,51 @@ function renderTraining() {
   updateProgress();
 }
 
+function updateLsiResultsOnly() {
+  const host = $("lsi-clinical-card");
+  if (!host) return;
+  const validLsis = [];
+  for (const ex of LSI_TEST_EXERCISES) {
+    const rec = data.lsiTests?.[ex.id] || {};
+    const { r1, l1, lsi } = calcLsiMetrics(rec);
+    if (lsi !== null) validLsis.push(lsi);
+    const rEl = host.querySelector(`[data-lsi-r1="${ex.id}"]`);
+    const lEl = host.querySelector(`[data-lsi-l1="${ex.id}"]`);
+    const badgeEl = host.querySelector(`[data-lsi-result="${ex.id}"]`);
+    if (rEl) rEl.textContent = r1 ? `${r1.toFixed(1)} kg` : "—";
+    if (lEl) lEl.textContent = l1 ? `${l1.toFixed(1)} kg` : "—";
+    if (badgeEl) {
+      const b = lsiBadge(lsi);
+      badgeEl.textContent = b.text;
+      badgeEl.className = `lsi-pill ${b.cls}`;
+    }
+  }
+  const avgEl = $("lsi-avg-summary");
+  if (avgEl) {
+    if (validLsis.length) {
+      const avg = validLsis.reduce((a, b) => a + b, 0) / validLsis.length;
+      const b = lsiBadge(avg);
+      avgEl.innerHTML = `Ortalama Salon LSI (${validLsis.length}/3 hareket): <strong class="lsi-pill ${b.cls}">${b.text}</strong>`;
+    } else {
+      avgEl.innerHTML =
+        "Sağ ve sol bacak 8–10RM değerlerini girdiğinde Epley 1RM ve LSI (%) otomatik hesaplanır.";
+    }
+  }
+}
+
 function renderProgram() {
   const stage = getStageForWeek(ui.week);
+  const subPhase = getSubPhaseForWeek(ui.week, data.criteria);
+  const selPostOp = postOp(ui.week);
+  const todayPostOp = postOpWeekForDate(new Date());
+  const todayProg = programWeekForDate(new Date(), data.startDate);
+  const phase3bUnlocked = !!data.criteria?.iso_6m_lsi85;
+
   $("program-days").innerHTML =
     '<div class="program-grid">' +
     DAYS.map(
       (d, i) =>
-        `<section class="program-day"><div class="section-line"><span class="eyebrow">0${i + 1} / ${d.day.toLocaleUpperCase("tr")} (${d.code})</span><span>${d.duration}</span></div><h2>${d.title}</h2><p>${esc(getDayFocus(ui.week, i))}</p><ol>${prescription(
+        `<section class="program-day"><div class="section-line"><span class="eyebrow">0${i + 1} / ${d.day.toLocaleUpperCase("tr")} (${d.code} · SALON)</span><span>${d.duration}</span></div><h2>${d.title}</h2><p>${esc(getDayFocus(ui.week, i))}</p><ol>${prescription(
           data,
           ui.week,
           i,
@@ -1036,7 +1215,7 @@ function renderProgram() {
           })
           .join(
             "",
-          )}</ol><button class="text-button" data-open-day="${i}">Bu antrenmanı aç ↗</button></section>`,
+          )}</ol><button class="text-button" data-open-day="${i}">Bu salon antrenmanını aç ↗</button></section>`,
     ).join("") +
     "</div>";
 
@@ -1044,18 +1223,25 @@ function renderProgram() {
     $("program-running-guide").innerHTML = `
       <div class="section-line">
         <h2>${esc(RUNNING_PROTOCOL.title)}</h2>
-        <span>Post-Op 17. Hafta+ (7. Haftadan İtibaren Aktif)</span>
+        <span>Seviye 5 Tamam · Faz 3A Vitesi Aktif (%1 Eğim)</span>
       </div>
       <p>${esc(RUNNING_PROTOCOL.subtitle)}</p>
       <div class="run-level-grid">
         ${RUNNING_PROTOCOL.levels
           .map((lvl) => {
             const passed = !!data.criteria?.[lvl.criterionId];
+            const isFaz3A = lvl.phase === "3A";
             return `
-              <article class="run-level-card ${passed ? "is-selected" : ""}">
+              <article class="run-level-card ${passed ? "is-selected" : ""} ${isFaz3A ? "is-phase-3a" : ""}">
                 <div class="run-level-head">
                   <strong>${esc(lvl.name)}</strong>
-                  ${passed ? '<span class="target-tag">Tamamlandı ✓</span>' : ""}
+                  ${
+                    passed
+                      ? '<span class="target-tag">Tamamlandı ✓</span>'
+                      : isFaz3A
+                        ? '<span class="target-tag is-active-tag">Faz 3A</span>'
+                        : ""
+                  }
                 </div>
                 <div class="run-level-specs">
                   <div class="run-spec"><span>Koşu</span><b>${esc(lvl.jog)}</b></div>
@@ -1075,21 +1261,191 @@ function renderProgram() {
     `;
   }
 
+  if ($("program-outdoor-drills")) {
+    const s = session();
+    $("program-outdoor-drills").innerHTML = `
+      <div class="section-line">
+        <h2>${esc(OUTDOOR_DRILLS_PROTOCOL.title)}</h2>
+        <span>Salondan Bağımsız · Seçili Gün İçin İşaretlenebilir</span>
+      </div>
+      <p>${esc(OUTDOOR_DRILLS_PROTOCOL.subtitle)}</p>
+      <div class="outdoor-split-grid">
+        <article class="subphase-box is-active">
+          <div class="subphase-head">
+            <span class="phase-pill is-active">${esc(OUTDOOR_DRILLS_PROTOCOL.phase3a.badge)}</span>
+            <h3>${esc(OUTDOOR_DRILLS_PROTOCOL.phase3a.title)}</h3>
+          </div>
+          <div class="criteria-list">
+            ${OUTDOOR_DRILLS_PROTOCOL.phase3a.items
+              .map((it) => {
+                const checked = !!s[it.id];
+                return `
+                  <label class="criterion-row ${checked ? "is-checked" : ""}">
+                    <input type="checkbox" data-early-s3-item="${it.id}" ${checked ? "checked" : ""} />
+                    <div>
+                      <div class="criterion-title-line">
+                        <strong>${esc(it.name)}</strong>
+                        <span class="target-tag">${esc(it.prescription)}</span>
+                      </div>
+                      <small>${esc(it.detail)}</small>
+                    </div>
+                  </label>
+                `;
+              })
+              .join("")}
+          </div>
+        </article>
+        <article class="subphase-box ${phase3bUnlocked ? "is-active" : "is-locked"}">
+          <div class="subphase-head">
+            <span class="phase-pill ${phase3bUnlocked ? "is-active" : "is-locked"}">${
+              phase3bUnlocked
+                ? "FAZ 3B — KİLİT AÇILDI ✓"
+                : esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.badge)
+            }</span>
+            <h3>${esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.title)}</h3>
+          </div>
+          ${
+            !phase3bUnlocked
+              ? `<p class="phase-lock-banner"><strong>Kilit Açma Şartı:</strong> ${esc(OUTDOOR_DRILLS_PROTOCOL.phase3b.unlockNote)}</p>`
+              : ""
+          }
+          <div class="criteria-list">
+            ${OUTDOOR_DRILLS_PROTOCOL.phase3b.items
+              .map((it) => {
+                const checked = !!s[it.id];
+                return `
+                  <label class="criterion-row ${checked ? "is-checked" : ""} ${!phase3bUnlocked ? "is-locked-row" : ""}">
+                    <input type="checkbox" data-early-s3-item="${it.id}" ${checked ? "checked" : ""} ${!phase3bUnlocked ? "disabled" : ""} />
+                    <div>
+                      <div class="criterion-title-line">
+                        <strong>${esc(it.name)}</strong>
+                        <span class="target-tag">${esc(it.prescription)}</span>
+                      </div>
+                      <small>${esc(it.detail)}</small>
+                    </div>
+                  </label>
+                `;
+              })
+              .join("")}
+          </div>
+        </article>
+      </div>
+    `;
+  }
+
+  if ($("lsi-clinical-card")) {
+    $("lsi-clinical-card").innerHTML = `
+      <div class="section-line">
+        <h2>LSI Kuvvet Simetrisi &amp; Klinik Test Takibi</h2>
+        <span>Epley 1RM: kg × (1 + tekrar / 30) · LSI: (Sağ / Sol) × 100</span>
+      </div>
+      <p class="small">Salon 8–10RM Ön Test Hesaplayıcı: Sağ (ameliyatlı) ve Sol bacak değerlerini girerek güncel kuvvet simetrini takip et.</p>
+      <div class="lsi-table" role="group" aria-label="Salon 8-10RM LSI Ön Test Hesaplayıcı">
+        <div class="lsi-header">
+          <span>HAREKET</span>
+          <span>SAĞ (KG × TEKRAR)</span>
+          <span>SOL (KG × TEKRAR)</span>
+          <span>TAHMİNİ 1RM &amp; LSI</span>
+        </div>
+        ${LSI_TEST_EXERCISES.map((ex) => {
+          const rec = data.lsiTests?.[ex.id] || {};
+          const { r1, l1, lsi } = calcLsiMetrics(rec);
+          const b = lsiBadge(lsi);
+          return `
+            <div class="lsi-row">
+              <div class="lsi-ex-name">
+                <strong>${esc(ex.name)}</strong>
+                <small>${esc(ex.muscle)}</small>
+              </div>
+              <div class="lsi-pair">
+                <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="rKg" value="${esc(rec.rKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sağ bacak ağırlık (kg)" />
+                <span>×</span>
+                <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="rReps" value="${esc(rec.rReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sağ bacak tekrar" />
+              </div>
+              <div class="lsi-pair">
+                <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="lKg" value="${esc(rec.lKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sol bacak ağırlık (kg)" />
+                <span>×</span>
+                <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="lReps" value="${esc(rec.lReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sol bacak tekrar" />
+              </div>
+              <div class="lsi-output">
+                <small>Sağ: <b data-lsi-r1="${ex.id}">${r1 ? `${r1.toFixed(1)} kg` : "—"}</b> · Sol: <b data-lsi-l1="${ex.id}">${l1 ? `${l1.toFixed(1)} kg` : "—"}</b></small>
+                <span class="lsi-pill ${b.cls}" data-lsi-result="${ex.id}">${esc(b.text)}</span>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <p id="lsi-avg-summary" class="lsi-avg-line"></p>
+      <div class="lsi-warning-note" role="note">
+        <strong>Klinik Uyarı:</strong> Salonda makine ağırlıklarıyla H/Q oranı hesaplanmaz, sadece Sağ/Sol LSI kıyaslanır. H/Q tork oranı yalnızca klinik izokinetik dinamometre ölçümüyle belirlenir.
+      </div>
+      <div class="clinical-grid">
+        <div class="clinical-milestones-box">
+          <h3>Klinik Kilometre Taşları (İzokinetik &amp; Sıçrama)</h3>
+          <div class="criteria-list">
+            ${CLINICAL_MILESTONES.map((m) => {
+              const checked = !!data.criteria?.[m.id];
+              return `
+                <label class="criterion-row ${checked ? "is-checked" : ""}">
+                  <input type="checkbox" data-criterion="${m.id}" ${checked ? "checked" : ""} />
+                  <div>
+                    <div class="criterion-title-line">
+                      <strong>${esc(m.title)}</strong>
+                      <span class="target-tag">${esc(m.target)}</span>
+                    </div>
+                    <small>${esc(m.desc)}</small>
+                  </div>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+        <div class="restrictions-box">
+          <h3>Aktif Kısıtlamalar (Yasaklı Hareketler)</h3>
+          <ul class="restrictions-list">
+            ${ACTIVE_RESTRICTIONS.map((item) => `<li>${esc(item)}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+    `;
+    updateLsiResultsOnly();
+  }
+
   $("adaptation-context").textContent =
-    `${ui.week}. hafta (Post-Op ${postOpWeek(ui.week)}. hafta · ${stage.stage}. Aşama) · ${DAYS[ui.day].day}. Seçili hafta ve günün otoregülasyon ayarları.`;
+    `Program ${ui.week}. hafta (Post-Op ${selPostOp}. hafta · ${subPhase ? subPhase.shortLabel : `${stage.stage}. Aşama`}) · ${DAYS[ui.day].day}. Seçili hafta ve günün otoregülasyon ayarları.`;
+  if ($("surgery-date-note")) {
+    $("surgery-date-note").textContent =
+      `Bugün: Post-Op ${todayPostOp}. Hafta · Seçili hafta: Post-Op ${selPostOp}. Hafta · 17 Ara 2026 = Post-Op 20. Hf · Mart 2027 = Post-Op ~32. Hf / 8. Ay`;
+  }
   $("start-date").value = data.startDate || "";
   $("start-date-note").textContent =
-    `1. hafta: ${weekRange(1)} · ${ui.week}. hafta: ${weekRange(ui.week)}`;
+    `Bugün: Program ${todayProg}. Hafta · 1. hafta: ${weekRange(1)} · Seçili (${ui.week}. hf): ${weekRange(ui.week)} · Mart 2027 = Program 20. Hafta`;
   $("ready-wrap").hidden = false;
   $("ready").checked = !!data.weeks[ui.week];
   $("physio-wrap").hidden = false;
   $("physio").checked = !!session().physio;
   $("reduce").checked = !!session().reduce;
 
+  const renderCriterionRow = (c, locked = false) => {
+    const checked = !!data.criteria?.[c.id];
+    return `
+      <label class="criterion-row ${checked ? "is-checked" : ""} ${locked ? "is-locked-row" : ""}">
+        <input type="checkbox" data-criterion="${c.id}" ${checked ? "checked" : ""} />
+        <div>
+          <div class="criterion-title-line">
+            <strong>${esc(c.name)}</strong>
+            <span class="target-tag">${esc(c.target)}</span>
+          </div>
+          <small>${esc(c.desc)}</small>
+        </div>
+      </label>
+    `;
+  };
+
   $("stage-roadmap").innerHTML = `
     <div class="section-line">
       <h2>4 Aşamalı Sahaya Dönüş (Return to Performance) Periyodizasyonu &amp; Geçiş Kriterleri</h2>
-      <span>Aktif: ${stage.stage}. Aşama (Post-Op ${postOpWeek(ui.week)}. Hafta)</span>
+      <span>Aktif: ${stage.stage}. Aşama${subPhase ? ` (${subPhase.shortLabel})` : ""} · Program ${ui.week}. Hf / Post-Op ${selPostOp}. Hf</span>
     </div>
     <div class="stages-grid">
       ${STAGES.map((st) => {
@@ -1097,40 +1453,79 @@ function renderProgram() {
         const doneCount = st.criteria.filter(
           (c) => data.criteria?.[c.id],
         ).length;
+        const hasSubPhases = Array.isArray(st.subPhases);
         return `
-          <article class="stage-card ${isCurrent ? "is-active-stage" : ""}">
+          <article class="stage-card ${isCurrent ? "is-active-stage" : ""} ${hasSubPhases ? "is-wide-stage" : ""}">
             <header class="stage-card-head">
               <div>
-                <span class="eyebrow">${st.stage}. AŞAMA · HAFTA ${st.minWeek}–${st.maxWeek} (${esc(st.postOpRange)})</span>
+                <span class="eyebrow">${st.stage}. AŞAMA · ${esc(st.programRange || `Program ${st.minWeek}–${st.maxWeek}. Hafta`)} · ${esc(st.postOpRange)}</span>
                 <h3>${esc(st.title)}</h3>
               </div>
               <span class="stage-score">${doneCount}/${st.criteria.length} Kriter</span>
             </header>
             <p class="stage-goal">${esc(st.goal)}</p>
             <p class="stage-next"><strong>Geçiş Kuralı:</strong> ${esc(st.nextMilestone)}</p>
-            <div class="stage-criteria-box">
-              <h4>${esc(st.criteriaTitle)}</h4>
-              <p class="small">${esc(st.criteriaNote)}</p>
-              <div class="criteria-list">
-                ${st.criteria
-                  .map((c) => {
-                    const checked = !!data.criteria?.[c.id];
-                    return `
-                      <label class="criterion-row ${checked ? "is-checked" : ""}">
-                        <input type="checkbox" data-criterion="${c.id}" ${checked ? "checked" : ""} />
-                        <div>
-                          <div class="criterion-title-line">
-                            <strong>${esc(c.name)}</strong>
-                            <span class="target-tag">${esc(c.target)}</span>
+            ${
+              hasSubPhases
+                ? `<div class="subphases-grid">
+                    ${st.subPhases
+                      .map((sp) => {
+                        const isLocked =
+                          sp.status === "locked" &&
+                          !data.criteria?.[sp.unlockCriterionId];
+                        const spDone = sp.criteria.filter(
+                          (c) => data.criteria?.[c.id],
+                        ).length;
+                        return `
+                          <div class="subphase-box ${isLocked ? "is-locked" : "is-active"}">
+                            <div class="subphase-head">
+                              <div class="subphase-pills">
+                                <span class="phase-pill ${isLocked ? "is-locked" : "is-active"}">${
+                                  sp.status === "locked" && !isLocked
+                                    ? "FAZ 3B — KİLİT AÇILDI ✓"
+                                    : esc(sp.badge)
+                                }</span>
+                                <span class="stage-score">${spDone}/${sp.criteria.length}</span>
+                              </div>
+                              <small class="subphase-window">${esc(sp.window)}</small>
+                            </div>
+                            <p class="subphase-summary">${esc(sp.summary)}</p>
+                            ${
+                              sp.unlockNote
+                                ? `<p class="phase-lock-banner"><strong>Kilit Açma Notu:</strong> ${esc(sp.unlockNote)}</p>`
+                                : ""
+                            }
+                            <ul class="subphase-tracks">
+                              ${sp.tracks
+                                .map(
+                                  (tr) =>
+                                    `<li><strong>${esc(tr.label)}:</strong> ${esc(tr.detail)}</li>`,
+                                )
+                                .join("")}
+                            </ul>
+                            <div class="criteria-list">
+                              ${sp.criteria
+                                .map((c) =>
+                                  renderCriterionRow(
+                                    c,
+                                    isLocked && c.id !== sp.unlockCriterionId,
+                                  ),
+                                )
+                                .join("")}
+                            </div>
                           </div>
-                          <small>${esc(c.desc)}</small>
-                        </div>
-                      </label>
-                    `;
-                  })
-                  .join("")}
-              </div>
-            </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+                : `<div class="stage-criteria-box">
+                    <h4>${esc(st.criteriaTitle)}</h4>
+                    <p class="small">${esc(st.criteriaNote)}</p>
+                    <div class="criteria-list">
+                      ${st.criteria.map((c) => renderCriterionRow(c)).join("")}
+                    </div>
+                  </div>`
+            }
           </article>
         `;
       }).join("")}
@@ -1148,15 +1543,15 @@ function renderProgram() {
     <div class="program-rule">
       <span>02</span>
       <div>
-        <h3>Hamstring Otogrefti, Tek Bacak Leg Extension &amp; Biyomekanik Kurallar</h3>
-        <p>Tek bacak hareketlerde (Leg Press, Leg Extension, Leg Curl, Kalf) her zaman <strong>önce ameliyatlı sağ bacakla</strong> girilir, sol bacak sağın çıkardığı kilo ve tekrarda kesilir. Post-Op 17. haftadan (7. hafta) itibaren doktor onayıyla Salı ve Cumartesi günlerine eklenen <strong>Tek Bacak Leg Extension</strong> ile kuadriseps eksiği kapatılır (önce 90°–45°, ağrısızsa 90°–0°). Kapalı zincir itişlerde diz bükülme açısı <strong>0°–90°</strong> aralığını aşmaz; <strong>Adductor (bacak içe kapatma) makinesi kesinlikle yapılmaz</strong> (yerine izometrik top sıkıştırma uygulanır).</p>
+        <h3>Salon vs. Dışarıda Ayrımı, Hamstring Otogrefti &amp; Aktif Kısıtlamalar</h3>
+        <p>Tek bacak hareketlerde (Leg Press, Leg Extension, Leg Curl, Kalf) her zaman <strong>önce ameliyatlı sağ bacakla</strong> girilir, sol bacak sağın çıkardığı kilo ve tekrarda kesilir. Salon kuvvet bloğu tamamen salon uyumlu makine ve serbest ağırlıklarla (+ opsiyonel yüksek eğimli koşu bandı yürüyüşü/geri yürüyüş) yapılır; çok yönlü koşular ve FIFA 15×12m topla driller <strong>Dışarıda / Saha Drilleri</strong> kartında bağımsız işaretlenir. <strong>Adductor makinesi, kontrolsüz kayma/rotasyon (buz pateni vb.), topun üstüne basıp ezme ve Faz 3B öncesi 90°–120° keskin kesmeler / sert şut kesinlikle yasaktır.</strong></p>
       </div>
     </div>
     <div class="program-rule">
       <span>03</span>
       <div>
         <h3>Beslenme, Takviye &amp; Eklem Homeostazı (Otoregülasyon)</h3>
-        <p>Günlük sabit <strong>5 gram kreatin monohidrat</strong>, antrenman içi/sonrası <strong>elektrolit</strong>, akşam <strong>200 mg magnezyum</strong>, kıkırdak sinovyal sıvı difüzyonu için <strong>3,5–4 litre su</strong> ve kas protein sentezi için <strong>~170–210g protein</strong> (1.8–2.2 g/kg) hedeflenir. Alt vücut veya koşu bandı seansı sonrası dizde 24 saati aşan şişlik (efüzyon) veya sabah sertliği oluşursa sonraki seansta alt vücut ağırlıkları <strong>%10–15</strong> düşürülür ve koşuda bir önceki seviyeye dönülür.</p>
+        <p>Günlük sabit <strong>5 gram kreatin monohidrat</strong>, antrenman içi/sonrası <strong>elektrolit</strong>, akşam <strong>200 mg magnezyum</strong>, kıkırdak sinovyal sıvı difüzyonu için <strong>3,5–4 litre su</strong> ve kas protein sentezi için <strong>~170–210g protein</strong> (1.8–2.2 g/kg) hedeflenir. Alt vücut veya koşu bandı seansı sonrası dizde 24 saati aşan şişlik (efüzyon) veya sabah sertliği oluşursa sonraki seansta alt vücut ağırlıkları <strong>%10–15</strong> düşürülür ve koşuda bir önceki basamağa dönülür.</p>
       </div>
     </div>
   `;
@@ -1164,6 +1559,12 @@ function renderProgram() {
 
 function renderHistory() {
   renderWeekSelectors();
+  const fieldIds = [
+    ...OUTDOOR_DRILLS_PROTOCOL.items.map((it) => it.id),
+    "early_s3_footwork",
+    "early_s3_pogo",
+    "early_s3_wall_pass",
+  ];
   const hasContent = (s) =>
     recorded(s).length ||
     s.note ||
@@ -1172,15 +1573,15 @@ function renderHistory() {
     s.date ||
     s.bike ||
     s.runLevel ||
-    s.early_s3_footwork ||
-    s.early_s3_pogo ||
-    s.early_s3_wall_pass;
+    fieldIds.some((fid) => s[fid]);
   const all = Object.entries(data.sessions).filter(([, s]) => hasContent(s)),
     done = all.flatMap(([, s]) => recorded(s)).filter(([, e]) => e.done),
-    volume = done.reduce(
-      (n, [, e]) => n + Number(e.kg || 0) * Number(e.reps || 0),
-      0,
-    ),
+    volume = done.reduce((n, [ek, e]) => {
+      const id = ek.replace(/-\d+$/, "");
+      return !countsTowardVolume(id)
+        ? n
+        : n + Number(e.kg || 0) * Number(e.reps || 0);
+    }, 0),
     skippedDays = all.filter(([, s]) => s.skipped).length;
   $("history-stats").innerHTML =
     `<div><strong>${all.length}</strong><span>kayıtlı seans</span></div><div><strong>${done.length}</strong><span>tamamlanan set</span></div><div><strong>${volume.toLocaleString("tr-TR")}</strong><span>kg · toplam hacim (kg × tekrar)</span></div>` +
@@ -1253,9 +1654,14 @@ function renderHistory() {
     const setRows = recorded(s).filter(([ek]) => matchesFilter(ek)),
       doneCount = setRows.filter(([, e]) => e.done).length,
       draftCount = setRows.length - doneCount,
-      earlyS3Count = EARLY_STAGE3_PROTOCOL.items.filter(
+      outdoorCount = OUTDOOR_DRILLS_PROTOCOL.items.filter(
         (it) => s[it.id],
-      ).length;
+      ).length,
+      legacyEarlyCount = [
+        "early_s3_footwork",
+        "early_s3_pogo",
+        "early_s3_wall_pass",
+      ].filter((fid) => s[fid]).length;
     const dateHtml = date
       ? `<span class="history-weekday">${esc(date.toLocaleDateString("tr-TR", { weekday: "long" }))}</span><strong>${esc(date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }))}</strong>${planned ? "<small>takvimdeki gün</small>" : ""}`
       : `<span class="history-weekday">${esc(dayInfo.day)}</span><strong>Tarih girilmedi</strong>`;
@@ -1270,10 +1676,13 @@ function renderHistory() {
         ? `<span class="history-chip">${draftCount} taslak set</span>`
         : "",
       s.runLevel
-        ? `<span class="history-chip is-done">Koşu Bandı Seviye ${esc(s.runLevel)}</span>`
+        ? `<span class="history-chip is-done">Koşu Bandı ${esc(formatRunLevel(s.runLevel))}</span>`
         : "",
-      earlyS3Count
-        ? `<span class="history-chip">Erken 3. Aşama ${earlyS3Count}/3</span>`
+      outdoorCount
+        ? `<span class="history-chip">Dışarıda / Saha ${outdoorCount} dril</span>`
+        : "",
+      legacyEarlyCount
+        ? `<span class="history-chip">Erken 3. Aşama ${legacyEarlyCount}/3</span>`
         : "",
       empty ? '<span class="history-chip is-empty">Kayıt yok</span>' : "",
       s.bike
@@ -1291,7 +1700,7 @@ function renderHistory() {
             .map(([, e]) => e.rir ?? "—")
             .join(" / "),
           doneHere = mine.filter(([, e]) => e.done).length;
-        return `<div class="history-exercise"><h3>${esc(exerciseName(s, id))}</h3><div class="history-sets"><b>${esc(ps.kg)} kg</b> <span>× ${esc(ps.reps)} ${esc(ps.unit)}</span><small>${mine.length} set${doneHere === mine.length ? " ✓" : ` · ${doneHere} tamam, ${mine.length - doneHere} taslak`}${rirs.replace(/[— /]/g, "") ? " · RIR " + esc(rirs) : ""}</small></div></div>`;
+        return `<div class="history-exercise"><h3>${esc(exerciseName(s, id))}</h3><div class="history-sets"><b>${esc(ps.kg)} ${esc(ps.loadUnit)}</b> <span>× ${esc(ps.reps)} ${esc(ps.unit)}</span><small>${mine.length} set${doneHere === mine.length ? " ✓" : ` · ${doneHere} tamam, ${mine.length - doneHere} taslak`}${rirs.replace(/[— /]/g, "") ? " · RIR " + esc(rirs) : ""}</small></div></div>`;
       })
       .join("");
     return `<article class="history-session history-day ${archive ? "is-archived-session" : ""} ${s.skipped ? "is-skipped" : ""} ${empty ? "is-empty" : ""}">
@@ -1323,7 +1732,7 @@ function renderHistory() {
       html +=
         group === "H"
           ? `<h2 class="history-week-head">Önceki blok (arşiv)</h2>`
-          : `<h2 class="history-week-head">${group}. hafta · ${esc(weekRange(group))} <span>Post-Op ${postOpWeek(group)}. hf</span></h2>`;
+          : `<h2 class="history-week-head">Program ${group}. hafta · ${esc(weekRange(group))} <span>Post-Op ${postOp(group)}. hf</span></h2>`;
     }
     html += card(row);
   }
@@ -1391,7 +1800,7 @@ function addNewWeek() {
   render();
   const st = getStageForWeek(ui.week);
   toast(
-    `${ui.week}. hafta (Post-Op ${postOpWeek(ui.week)}. hf · ${st.stage}. Aşama) eklendi.`,
+    `Program ${ui.week}. hafta (Post-Op ${postOp(ui.week)}. hf · ${st.stage}. Aşama) eklendi.`,
   );
 }
 
@@ -1540,8 +1949,8 @@ document.addEventListener("click", async (e) => {
     renderHeroDashboard();
     toast(
       clearing
-        ? `Seviye ${level} koşu kaydı kaldırıldı.`
-        : `Koşu Bandı Seviye ${level} bu seansa kaydedildi.`,
+        ? `${formatRunLevel(level)} koşu kaydı kaldırıldı.`
+        : `Koşu Bandı ${formatRunLevel(level)} bu seansa kaydedildi.`,
     );
     return;
   }
@@ -1608,24 +2017,31 @@ document.addEventListener("click", async (e) => {
       row = b.closest(".set-row"),
       inputs = [...row.querySelectorAll("input")],
       entry = session().entries?.[ek] || {},
-      id = ek.replace(/-\d+$/, "");
+      id = ek.replace(/-\d+$/, ""),
+      lm = loadMeta(id);
+    const missingLoad = lm.unit === "cm" ? false : !inputs[0].value;
     if (
       !entry.done &&
-      (!inputs[0].value ||
+      (missingLoad ||
         !inputs[1].value ||
         Number(inputs[1].value) < 1 ||
         inputs.some((i) => !i.validity.valid))
     ) {
       $("error-" + id).hidden = false;
       $("error-" + id).textContent =
-        "Ağırlığı (0 olabilir) ve en az 1 tekrarı/süreyi gir.";
-      inputs.find((i) => !i.value || !i.validity.valid)?.focus();
+        lm.unit === "cm"
+          ? "Kutu yüksekliğini (yerden için 0 cm) ve en az 1 tekrarı gir."
+          : "Ağırlığı (0 olabilir) ve en az 1 tekrarı/süreyi gir.";
+      inputs.find((i) => (!i.value && !(lm.unit === "cm" && i === inputs[0])) || !i.validity.valid)?.focus();
       return;
     }
     const wasDone = !!entry.done;
     mutate((s) => {
       s.entries ??= {};
       s.entries[ek] ??= {};
+      if (lm.unit === "cm" && !inputs[0].value && !s.entries[ek].kg && !s.entries[ek].cm) {
+        s.entries[ek].kg = "0";
+      }
       s.entries[ek].done = !s.entries[ek].done;
       if (!s.date) s.date = new Date().toLocaleDateString("en-CA");
     });
@@ -1672,6 +2088,7 @@ document.addEventListener("change", (e) => {
       else delete s[itemId];
     });
     renderEarlyStage3Card();
+    if (ui.view === "program") renderProgram();
     return;
   }
   if (t.dataset?.criterion) {
@@ -1683,14 +2100,36 @@ document.addEventListener("change", (e) => {
     persist();
     renderStageBanner();
     renderRunningCard();
+    renderEarlyStage3Card();
     if (ui.view === "program") renderProgram();
     toast(
       t.checked
-        ? "Klinik aşama kriteri tamamlandı olarak işaretlendi."
+        ? cid === "iso_6m_lsi85"
+          ? "6. Ay İzokinetik ≥ %85 LSI onaylandı — Faz 3B kilidi açıldı!"
+          : "Klinik aşama kriteri tamamlandı olarak işaretlendi."
         : "Kriter işareti kaldırıldı.",
     );
     return;
   }
+});
+
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (!t.dataset?.lsiEx || !t.dataset?.lsiField) return;
+  if (blocked) return;
+  if (!t.validity.valid || t.value.length > 20) {
+    t.setAttribute("aria-invalid", "true");
+    return;
+  }
+  t.removeAttribute("aria-invalid");
+  const exId = t.dataset.lsiEx;
+  const field = t.dataset.lsiField;
+  data.lsiTests ??= {};
+  data.lsiTests[exId] ??= {};
+  if (t.value === "") delete data.lsiTests[exId][field];
+  else data.lsiTests[exId][field] = t.value;
+  persist();
+  updateLsiResultsOnly();
 });
 
 $("exercise-list").addEventListener(
@@ -1721,9 +2160,19 @@ $("exercise-list").addEventListener("input", (e) => {
   mutate((s) => {
     s.entries ??= {};
     s.entries[id] ??= {};
-    s.entries[id][input.dataset.field] = input.value;
-    if (!input.value && ["kg", "reps"].includes(input.dataset.field))
-      delete s.entries[id].done;
+    const exId = id.replace(/-\d+$/, "");
+    if (input.dataset.field === "kg" && loadMeta(exId).unit === "cm") {
+      // Keep backward-compatible kg storage while clearing any redundant cm alias
+      delete s.entries[id].cm;
+      s.entries[id].kg = input.value;
+    } else {
+      s.entries[id][input.dataset.field] = input.value;
+    }
+    if (!input.value && ["kg", "reps"].includes(input.dataset.field)) {
+      if (!(input.dataset.field === "kg" && loadMeta(exId).unit === "cm")) {
+        delete s.entries[id].done;
+      }
+    }
   });
   updateProgress();
   const done = !!session().entries?.[id]?.done;

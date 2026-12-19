@@ -115,7 +115,121 @@ const EXERCISE_VISUALS = {
     </svg>`,
   },
 
-  // Early Stage 3 Drills (Doctor-Approved · Stage 2)
+  // Independent Outdoor / Field Drills (Faz 3A Active & Faz 3B Locked)
+  field_3a_fig8_shuffle: {
+    turkishTitle: "Geniş Kavisli Figure-of-8 & Kontrollü Lateral Shuffle",
+    equipment: "Dışarıda / Saha · 2 Koni · %50–65 Tempo",
+    cues: [
+      "Geniş kavisli 8 koşusu (keskin dönüş yok)",
+      "Alçak ağırlık merkezinde kontrollü yan adımlar",
+      "Diz içe çökmeden (sıfır valgus) akıcı geçiş",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <path d="M55 70 C55 32 108 32 108 70 C108 108 162 108 162 70 C162 32 108 32 108 70 C108 108 55 108 55 70 Z" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <polygon points="75,78 82,62 89,78" fill="#fb7185"/>
+      <polygon points="128,78 135,62 142,78" fill="#fb7185"/>
+      <text x="176" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">FIGURE-OF-8 &amp; SHUFFLE</text>
+      <text x="176" y="61" fill="#fb7185" font-size="9" font-weight="600">Faz 3A · Dışarıda / Saha</text>
+      <text x="176" y="78" fill="#a1a1aa" font-size="9">Geniş kavis · %50-65 tempo</text>
+    </svg>`,
+  },
+  field_3a_45deg_ladder: {
+    turkishTitle: "Planlı Yumuşak 45° Dönüşler & Çabuk Ayak Merdiven",
+    equipment: "Dışarıda / Saha · Çeviklik Merdiveni / Koniler",
+    cues: [
+      "Önceden planlı yumuşak 45° yön değiştirme",
+      "Ritmik ve seri çabuk ayak merdiven geçişi",
+      "Keskin 90°–120° frenleme Faz 3B'de açılır",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <path d="M35 110 L85 74 L138 38" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+      <polygon points="142,35 132,37 137,44" fill="#e11d48"/>
+      <rect x="34" y="24" width="60" height="16" rx="2" fill="none" stroke="#71717a" stroke-width="1.5"/>
+      <line x1="49" y1="24" x2="49" y2="40" stroke="#71717a" stroke-width="1.5"/>
+      <line x1="64" y1="24" x2="64" y2="40" stroke="#71717a" stroke-width="1.5"/>
+      <line x1="79" y1="24" x2="79" y2="40" stroke="#71717a" stroke-width="1.5"/>
+      <text x="90" y="96" fill="#fb7185" font-size="10" font-weight="700">45°</text>
+      <text x="166" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">YUMUŞAK 45° &amp; MERDİVEN</text>
+      <text x="166" y="61" fill="#fb7185" font-size="9" font-weight="600">Faz 3A · Planlı Yön Değiştirme</text>
+      <text x="166" y="78" fill="#a1a1aa" font-size="9">Ani fren &amp; 90°/120° kapalı</text>
+    </svg>`,
+  },
+  field_3a_pass_slalom: {
+    turkishTitle: "FIFA 15×12m: Ayak İçi Pas & Geniş Slalom",
+    equipment: "Dışarıda / Saha · Futbol Topu + 15×12m Alan",
+    cues: [
+      "Sabit veya hafif hareketli topa ayak içi pas",
+      "Geniş kavisli kontrollü slalom dripling",
+      "Topun üstüne basıp ezme ve sert şut YOK",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <rect x="22" y="22" width="136" height="96" rx="6" fill="none" stroke="#3f3f46" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M36 96 Q68 48 92 78 T144 46" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+      <circle cx="144" cy="46" r="7" fill="#f4f4f6" stroke="#e11d48" stroke-width="2"/>
+      <text x="30" y="110" fill="#a1a1aa" font-size="8.5">FIFA 15×12m</text>
+      <text x="172" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">AYAK İÇİ PAS &amp; SLALOM</text>
+      <text x="172" y="61" fill="#fb7185" font-size="9" font-weight="600">Faz 3A · 3–4 × 30–60 sn</text>
+      <text x="172" y="78" fill="#a1a1aa" font-size="9">Topu ezme &amp; sert şut yasak</text>
+    </svg>`,
+  },
+  field_3b_cuts_decel: {
+    turkishTitle: "Keskin 90° & 120° Kesmeler ve Ani Frenlemeler (Faz 3B)",
+    equipment: "Dışarıda / Saha · 6. Ay İzokinetik ≥ %85 LSI Sonrası",
+    cues: [
+      "Keskin 90° ve 120° planlı yön değiştirmeler",
+      "Yüksek tempolu ani frenleme (deceleration)",
+      "6. ay izokinetik ≥ %85 LSI onayı şarttır",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <polyline points="35,108 100,48 148,108" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
+      <text x="84" y="38" fill="#fbbf24" font-size="10" font-weight="700">90° / 120°</text>
+      <text x="168" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">KESKİN KESME &amp; FREN</text>
+      <text x="168" y="61" fill="#fbbf24" font-size="9" font-weight="600">Faz 3B · 6. Ay ≥ %85 LSI</text>
+      <text x="168" y="78" fill="#a1a1aa" font-size="9">Yüksek tempo yön değiştirme</text>
+    </svg>`,
+  },
+  field_3b_longpass_shot: {
+    turkishTitle: "Ayak Üstü Uzun Pas, Vole & Şut Drilleri (Faz 3B)",
+    equipment: "Dışarıda / Saha · 6. Ay İzokinetik ≥ %85 LSI Sonrası",
+    cues: [
+      "Ayak üstü uzun pas ve havadan vole kontrolü",
+      "Kademeli şiddette şut progresyonu",
+      "Sağ ve sol destek bacağı dengeli yüklenir",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <path d="M36 104 Q92 22 150 56" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <circle cx="150" cy="56" r="8" fill="#f4f4f6" stroke="#f59e0b" stroke-width="2"/>
+      <text x="172" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">UZUN PAS, VOLE &amp; ŞUT</text>
+      <text x="172" y="61" fill="#fbbf24" font-size="9" font-weight="600">Faz 3B · 6. Ay ≥ %85 LSI</text>
+      <text x="172" y="78" fill="#a1a1aa" font-size="9">Kademeli şut &amp; vole bloğu</text>
+    </svg>`,
+  },
+  field_3b_hurdle_hops: {
+    turkishTitle: "Single-Leg Hurdle Hops & 4'lü Sıçrama Hazırlığı (Faz 3B)",
+    equipment: "Mini Engeller · 6. Ay İzokinetik ≥ %85 LSI Sonrası",
+    cues: [
+      "Tek bacak kontrollü engelli sıçramalar",
+      "İnişte 2 sn sabit don, sıfır dinamik valgus",
+      "8. ay 4'lü tek bacak sıçrama bataryası hazırlığı",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="118" x2="158" y2="118" stroke="#3f3f46" stroke-width="2"/>
+      <rect x="64" y="88" width="6" height="30" fill="#f59e0b"/>
+      <rect x="114" y="88" width="6" height="30" fill="#f59e0b"/>
+      <path d="M34 114 Q67 48 94 114 Q117 48 148 114" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+      <text x="168" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">SINGLE-LEG HURDLE HOPS</text>
+      <text x="168" y="61" fill="#fbbf24" font-size="9" font-weight="600">Faz 3B · 6. Ay ≥ %85 LSI</text>
+      <text x="168" y="78" fill="#a1a1aa" font-size="9">4'lü tek bacak sıçrama hazırlığı</text>
+    </svg>`,
+  },
+
+  // Early Stage 3 Drills (Legacy visual aliases)
   early_s3_footwork: {
     turkishTitle: "Düşük Tempolu Çok Yönlü Ayak İşi",
     equipment: "Düz Zemin / 2 Koni · %50–60 Kontrollü Tempo",
@@ -337,11 +451,11 @@ const EXERCISE_VISUALS = {
   },
   drop_land: {
     turkishTitle: "Çift Bacak Yumuşak İniş (Snap-Down / Drop Land)",
-    equipment: "Düz Zemin (veya 15–20 cm Kutu) · Ağırlık = 0 kg",
+    equipment: "Düz Zemin (0 cm) veya 15–30 cm Kutu · Ağırlıksız (Vücut Ağırlığı)",
     cues: [
-      "Parmak ucuna uzan, aniden yarım squata frenle",
-      "Kedi gibi sessiz in ve 2 sn don",
-      "Dizler içe çökmeden (sıfır valgus) kalçayı geri al",
+      "Ağırlıksız (vücut ağırlığıyla) yapılır · Kutu yüksekliği (cm) gir",
+      "Kedi gibi sessiz in ve atletik yarım squatta 2 sn sabit don",
+      "Dizler içe çökmeden (sıfır valgus) kalçayı geriye al",
     ],
     svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
       <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
@@ -357,8 +471,8 @@ const EXERCISE_VISUALS = {
       <line x1="118" y1="56" x2="104" y2="86" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
       <path d="M104 86 L132 94 L126 120" fill="none" stroke="#e11d48" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="166" y="46" fill="#f4f4f6" font-size="10" font-weight="700">YUMUŞAK İNİŞ (DROP LAND)</text>
-      <text x="166" y="63" fill="#fb7185" font-size="9" font-weight="600">Sessiz Frenleme · 2 sn Sabit Don</text>
-      <text x="166" y="80" fill="#a1a1aa" font-size="9">Pliometriğe ilk adım · Sıfır valgus</text>
+      <text x="166" y="63" fill="#fb7185" font-size="9" font-weight="600">Ağırlıksız · Kutu (cm) · 2 sn Don</text>
+      <text x="166" y="80" fill="#a1a1aa" font-size="9">Sessiz &amp; valgussuz frenleme</text>
     </svg>`,
   },
   ball_squeeze_plank: {

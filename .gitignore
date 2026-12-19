@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+.vercel/
+*training-log-*.json
+.DS_Store
+Thumbs.db

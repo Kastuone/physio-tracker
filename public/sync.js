@@ -1,4 +1,4 @@
-import { empty, normalize, merge, same } from "./sync-core.js?v=8";
+import { empty, normalize, merge, same } from "./sync-core.js?v=10";
 const $ = (id) => document.getElementById(id),
   app = window.fitnessApp,
   BASE = "fitness-cloud-base-v1";
@@ -67,7 +67,8 @@ function conflictDetails(result, local, remote, etag) {
   $("cloud-conflict").hidden = false;
   $("conflict-list").replaceChildren();
   const labels = {
-    kg: "Ağırlık",
+    kg: "Ağırlık / Kutu",
+    cm: "Kutu (cm)",
     reps: "Tekrar",
     rir: "RIR",
     done: "Tamamlandı",
@@ -75,6 +76,7 @@ function conflictDetails(result, local, remote, etag) {
     next: "Ertesi sabah",
     date: "Tarih",
     bike: "Bisiklet",
+    runLevel: "Koşu bandı seviyesi",
     physio: "Fizyoterapi",
     reduce: "Azaltılmış setler",
     warmup: "Isınma",
@@ -82,6 +84,7 @@ function conflictDetails(result, local, remote, etag) {
     skipped: "Spora gitmedim",
     startDate: "Program başlangıç tarihi",
     criteria: "Aşama Kriteri",
+    lsiTests: "LSI Ön Test",
   };
   const format = (v) =>
     v === undefined

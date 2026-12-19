@@ -19,8 +19,12 @@ Kişisel veri kullanmadan incelemek için `http://localhost:3000/?demo=1` adresi
 
 ## Özellikler
 
-- Üç antrenman günü (Salı · Perşembe · Cumartesi), 1–52 arası eklenebilir hafta, 4 aşamalı program ve toparlanma/fizyoterapi uyarlamaları.
-- **Takvim tarihleri:** hafta listesinde ("1. hafta · 19–25 Ekim") ve gün sekmelerinde ("Salı · 20 Eki") gerçek tarihler görünür. Program başlangıcı Program sekmesindeki "Takvim: program başlangıcı" alanından değiştirilir ve buluta eşitlenir (varsayılan: 19 Ekim 2026).
+- Üç salon antrenman günü (Salı · Perşembe · Cumartesi), 1–52 arası eklenebilir hafta, 4 aşamalı sahaya dönüş periyodizasyonu (3. Aşama: **Faz 3A Aktif** & **Faz 3B Kilitli**) ve toparlanma/fizyoterapi uyarlamaları.
+- **Çift Takvim Sayacı (Post-Op vs. Program Haftası):** Ameliyat tarihi (`2026-07-30` → Post-Op Hafta) ile program başlangıcı (`startDate`, varsayılan `2026-10-19` → Program Haftası) birbirinden ayrı hesaplanır ve hafta seçicisinde, üst bantta ve Program sekmesinde birlikte gösterilir.
+- **Salon vs. Dışarıda / Saha Ayrımı:** Salon kuvvet günleri kızaksız, makine/serbest ağırlık + koşu bandı odaklıdır. Çok yönlü koşular (Figure-of-8, Lateral Shuffle, 45°/90°/120° kesmeler) ve FIFA 15×12m topla driller ayrı **"Dışarıda / Saha Drilleri"** kartında bağımsız olarak işaretlenir.
+- **Koşu Bandı Protokolü (%1 Eğim):** Seviye 1–5 (Seviye 5: `4 × 5 dk 8.5 km/s — 3.37 km`, `run_lvl_5` varsayılan tamamlandı destekli) ve Faz 3A vitesi (`run_3a_cont`: kesintisiz 15–18 dk 8.5 km/s, `run_3a_speed`: 4 × 4 dk 9.0–9.5 km/s / 90 sn yürüyüş).
+- **LSI Kuvvet Simetrisi & Klinik Test Takibi:** Program & Aşamalar sekmesinde Tek Bacak Leg Curl, Leg Extension ve Leg Press için 8–10RM Epley tahmini 1RM (`kg × (1 + tekrar / 30)`) üzerinden Sağ/Sol LSI (%) hesaplayıcı, 6. Ay Ara (≥ %85 LSI — Faz 3B kilit açma) ve 8. Ay Final (≥ %90–95 LSI, H/Q > %60–65) kilometre taşları ve güncel Aktif Kısıtlamalar kutusu.
+- **Ağırlıksız / Kutu Yüksekliği Desteği (`drop_land`):** Çift Bacak Yumuşak İniş egzersizinde birim `Kutu (cm)` olarak gösterilir ve `kg × tekrar` tonaj hacmine katılmaz; eski JSON kayıtlarındaki `kg` değerleri bozulmadan geriye dönük uyumlu okunur.
 - **Spora gitmedim:** her gün için görünür bir düğme. İşaretlenen gün gün sekmesinde, performans kartında ve Geçmiş'te görünür; girilmiş setler silinmez.
 - **Isınma:** üç hazırlık adımı yalnızca kendi işaretlerine göre dolu görünür; eski toplu "ısınma" bayrağı artık adımları kendiliğinden işaretlemez.
 - Mobil alt gezinme; masaüstünde seans özeti ve dinlenme sayacı.
@@ -58,7 +62,7 @@ Depo konumu **`fitness/records-v1.json`** olarak kalır. İsmin korunması mevcu
 - `upper-body-4weeks-v1` yerel kayıt anahtarı korunur.
 - İlk yazmadan önce eski yerel içerik `upper-body-4weeks-v1-backup-before-v2` anahtarında korunur.
 - Eski sürüm yedekleri güncel şemaya okunur. Setler, notlar, tarihler, alternatifler, bisiklet geçmişi ve uyarlamalar korunur.
-- Güncel şema `setCounts`, 52 haftaya kadar `maxWeek` ve isteğe bağlı `startDate` (YYYY-MM-DD) alanlarını destekler. Eski istemcilerin bunları kırpmasını önlemek için PUT istekleri `X-Fitness-Schema: 4` ister. `startDate` yoksa varsayılan kullanılır; eski kayıtlar bozulmaz.
+- Güncel şema `setCounts`, 52 haftaya kadar `maxWeek`, isteğe bağlı `startDate` (YYYY-MM-DD), `criteria` (`run_lvl_5`, `run_3a_cont`, `run_3a_speed`, `iso_6m_lsi85`, `iso_8m_final` vb.), `runLevel` (`1`–`5`, `3a_cont`, `3a_speed`), bağımsız dışarıda/saha drili bayrakları (`field_3a_*`, `field_3b_*`), `drop_land` için geriye dönük uyumlu `kg`/`cm` okuma ve `lsiTests` alanlarını destekler. Eski istemcilerin bunları kırpmasını önlemek için PUT istekleri `X-Fitness-Schema: 4` ister. `startDate` yoksa varsayılan kullanılır; eski kayıtlar bozulmaz.
 - "Spora gitmedim" mevcut `skipped` alanını kullanır; yeni bir veri alanı gerekmez.
 - Eski istemciye doğrudan geri dönmeyin. Geri dönüş gerekirse önce her iki cihazın ve bulutun güncel yedeğini alın; güncel şemayı destekleyen bir düzeltme yayınlayın.
 - Set azaltma, fizyoterapi ve yorgunluk seçenekleri set girişlerini silmez. Plan dışında kalan kayıtlar geçmişte ve yedeklerde durur.
@@ -81,7 +85,7 @@ npm run check
 npm test
 ```
 
-Otomatik testler (30) kurgusal veri kullanır. Kayıt biçimi geçişi, program dozları, ek setlerin korunması, giriş/düzeltme/geçmiş akışı, ısınma adımları, set bazlı son performans, takvim tarihleri, "spora gitmedim", gün gün performans kartı, depolama hatası, demo izolasyonu, kimlik doğrulama, ETag güvenliği, ağ isteği sürerken yapılan değişiklikler ve otomatik yeniden deneme kapsanır.
+Otomatik testler (34) kurgusal veri kullanır. Kayıt biçimi geçişi, program dozları, Faz 3A/3B ayrımı ve 6. ay izokinetik kilit açma akışı, Post-Op vs. Program haftası takvim hesapları, kızaksız salon & bağımsız dışarıda/saha drilleri, `drop_land` `Kutu (cm)` geriye dönük uyumluluğu, LSI Epley 1RM hesaplayıcı, ek setlerin korunması, giriş/düzeltme/geçmiş akışı, ısınma adımları, set bazlı son performans, "spora gitmedim", gün gün performans kartı, depolama hatası, demo izolasyonu, kimlik doğrulama, ETag güvenliği, ağ isteği sürerken yapılan değişiklikler ve otomatik yeniden deneme kapsanır.
 
 **Test sınırı:** Arayüz davranış testleri jsdom ile çalışır; son arayüz değişikliklerinin görünümü ayrıca masaüstü Chromium'da demo verisiyle 390 px genişlikte kontrol edildi. Gerçek iPhone/Android tarayıcısı, gerçek klavye ve canlı iki cihaz eşitlemesi otomatik doğrulanmadı; bunlar elle kontrol edilmelidir.
 

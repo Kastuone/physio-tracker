@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=9" />
+    <link rel="stylesheet" href="/studio.css?v=10" />
     <style>
       /* Stage 2+ Treadmill Running Protocol & Early Stage 3 Cards (Dark & Light Theme Compatible) */
       .running-card,
@@ -458,7 +458,7 @@
                 <div class="warmup-body" id="running-protocol-body"></div>
               </details>
 
-              <!-- Doctor-Approved Early Stage 3 Touches (Active on Weeks 7-13 / Post-Op 17-23) -->
+              <!-- Independent Outdoor / Field Drills (Separated from Gym Strength Days) -->
               <details
                 class="warmup-card early-s3-card"
                 id="early-stage3-card"
@@ -467,10 +467,10 @@
                 <summary class="warmup-summary">
                   <div>
                     <span class="warmup-tag" id="early-s3-tag"
-                      >DOKTOR ONAYLI ERKEN 3. AŞAMA · 10 DK</span
+                      >SALONDAN BAĞIMSIZ · DIŞARIDA / SAHA DRİLLERİ</span
                     >
                     <h2 id="early-s3-title">
-                      Kontrollü Atletizm &amp; Hafif Topla Temas Bloğu
+                      Dışarıda / Saha Drilleri (Çok Yönlü Koşu &amp; FIFA 15×12m Top)
                     </h2>
                   </div>
                   <span class="warmup-status" id="early-s3-status-badge"
@@ -644,16 +644,36 @@
             id="program-running-guide"
             class="adaptations running-guide-section"
           ></section>
+          <section
+            id="program-outdoor-drills"
+            class="adaptations outdoor-drills-section"
+          ></section>
+          <section
+            id="lsi-clinical-card"
+            class="adaptations lsi-clinical-section"
+          ></section>
           <section class="adaptations start-date-panel">
-            <h2>Takvim: program başlangıcı</h2>
-            <label class="start-date-field"
-              ><span>1. hafta hangi tarihte başladı?</span
-              ><input type="date" id="start-date" autocomplete="off"
-            /></label>
-            <p class="small" id="start-date-note"></p>
+            <h2>Takvim: Ameliyat (Post-Op) vs. Program Haftası</h2>
+            <div class="dual-calendar-grid">
+              <div class="calendar-ref-box">
+                <span class="calendar-ref-tag">POST-OP REFERANS (SABİT)</span>
+                <strong>Ameliyat Tarihi: 30 Temmuz 2026 (2026-07-30)</strong>
+                <p class="small" id="surgery-date-note"></p>
+              </div>
+              <div class="calendar-ref-box">
+                <span class="calendar-ref-tag">PROGRAM REFERANSI</span>
+                <label class="start-date-field"
+                  ><span>Program 1. hafta başlangıcı (startDate)</span
+                  ><input type="date" id="start-date" autocomplete="off"
+                /></label>
+                <p class="small" id="start-date-note"></p>
+              </div>
+            </div>
             <p class="small">
-              Haftalar Pazartesi başlar; antrenman günleri Salı, Perşembe ve
-              Cumartesi olarak takvime yerleşir.
+              İki sayaç birbirinden bağımsızdır: Post-Op Hafta ameliyat tarihine
+              (2026-07-30), Program Haftası ise 1. hafta başlangıcına (2026-10-19)
+              göre hesaplanır. Antrenman günleri Salı, Perşembe ve Cumartesi
+              olarak takvime yerleşir.
             </p>
           </section>
           <section class="adaptations">
@@ -795,6 +815,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=9"></script>
+    <script type="module" src="/app.js?v=10"></script>
   </body>
 </html>

@@ -118,13 +118,44 @@ test("prescription reflects Stage 1 & Stage 2+ sets, Stage 3 rep shift, and auto
     [0, 1, 2].map((i) => total(7, i)),
     [32, 33, 28],
   );
-  // Stage 3 (Week 14) shifts ACL compound exercises like uni_leg_press to 6-8 rep band
+  // Stage 3A (Week 9+ / Week 14) shifts ACL compounds to 6-8 and uni_leg_extension to 8-10
+  const stage3aRows = prescription(d, 9, 0);
+  assert.equal(stage3aRows[0].lo, 6);
+  assert.equal(stage3aRows[0].hi, 8);
+  assert.equal(stage3aRows[2].id, "uni_leg_extension");
+  assert.equal(stage3aRows[2].lo, 8);
+  assert.equal(stage3aRows[2].hi, 10);
   const stage3Row = prescription(d, 14, 0)[0];
   assert.equal(stage3Row.lo, 6);
   assert.equal(stage3Row.hi, 8);
   // Autoregulation reduce (-1 per exercise)
   d.sessions["1-0"] = { reduce: true };
   assert.equal(total(1, 0), 24);
+});
+
+test("Faz 3A run levels, default run_lvl_5 toggle, outdoor drill flags, drop_land cm/kg, and lsiTests survive normalize and merge", () => {
+  const base = empty();
+  assert.equal(base.criteria.run_lvl_5, true);
+  const local = structuredClone(base),
+    remote = structuredClone(base);
+  delete local.criteria.run_lvl_5; // user can uncheck default criterion
+  local.sessions["9-0"] = {
+    runLevel: "3a_speed",
+    field_3a_fig8_shuffle: true,
+    entries: {
+      "drop_land-0": { kg: "30", reps: "8", done: true },
+    },
+  };
+  remote.lsiTests = {
+    uni_leg_press: { rKg: "60", rReps: "10", lKg: "70", lReps: "10" },
+  };
+  const result = merge(base, local, remote);
+  assert.equal(result.conflicts.length, 0);
+  assert.equal(result.data.criteria.run_lvl_5, undefined);
+  assert.equal(result.data.sessions["9-0"].runLevel, "3a_speed");
+  assert.equal(result.data.sessions["9-0"].field_3a_fig8_shuffle, true);
+  assert.equal(result.data.sessions["9-0"].entries["drop_land-0"].kg, "30");
+  assert.equal(result.data.lsiTests.uni_leg_press.rKg, "60");
 });
 
 test("unsupported sets, invalid runLevel and corrupt imports are rejected rather than silently truncated", () => {

@@ -44,7 +44,7 @@ function app({ demo = false, stored = {}, quota = false } = {}) {
       throw new Error("QuotaExceededError");
     };
   w.eval(
-    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,STAGE2_UPGRADE_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,postOpWeek,prescription,icon,getExerciseVisual}=window.__deps;\n" +
+    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
       src,
   );
   return {
@@ -418,5 +418,142 @@ test("performance card lists each day separately with weekday, date and workout"
     assert.ok(r.querySelector(".hero-day-date strong").textContent.length > 0);
     assert.ok(r.querySelector(".hero-day-info b").textContent.length > 0);
   }
+  a.close();
+});
+
+test("dual Post-Op vs Program week counters, Faz 3A/3B lock-unlock, and no sled references", () => {
+  // Exact calendar verification: 2026-07-30 surgery, 2026-10-19 start
+  assert.equal(program.postOpWeekForDate("2026-12-17"), 20);
+  assert.equal(program.programWeekForDate("2026-12-17", "2026-10-19"), 9);
+  assert.equal(program.postOpWeek(9, "2026-10-19"), 20);
+  assert.equal(program.postOpWeek(21, "2026-10-19"), 32);
+
+  // No sled / kızak references remain in program exercises or stages
+  const programDump = JSON.stringify({
+    EXERCISES: program.EXERCISES,
+    STAGES: program.STAGES,
+    DAYS: program.DAYS,
+  });
+  assert.doesNotMatch(programDump, /sled|kızak/i);
+
+  const a = app();
+  const weekSelect = a.d.getElementById("week");
+  // Switch to Program Week 9 -> Post-Op 20 (Faz 3A Aktif)
+  weekSelect.value = "9";
+  weekSelect.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+  const banner = a.d.getElementById("stage-banner").textContent;
+  assert.match(banner, /FAZ 3A — AKTİF/);
+  assert.match(banner, /Program 9\. Hafta/);
+  assert.match(banner, /Post-Op 20\. Hafta/);
+
+  // Log Faz 3A running level ("3a_cont")
+  click(a, '[data-run-level="3a_cont"]');
+  assert.equal(a.w.fitnessApp.getData().sessions["9-0"].runLevel, "3a_cont");
+  assert.match(
+    a.d.getElementById("running-status-badge").textContent,
+    /Faz 3A Kesintisiz/,
+  );
+
+  // Outdoor Faz 3A drill is checkable; Faz 3B drill is locked until iso_6m_lsi85
+  const f3a = a.d.querySelector('[data-early-s3-item="field_3a_fig8_shuffle"]');
+  const f3b = a.d.querySelector('[data-early-s3-item="field_3b_cuts_decel"]');
+  assert.equal(f3a.disabled, false);
+  assert.equal(f3b.disabled, true);
+  tick(a, f3a, true);
+  assert.equal(a.w.fitnessApp.getData().sessions["9-0"].field_3a_fig8_shuffle, true);
+
+  // Open Program view -> check roadmap transition rule, Faz 3A/3B, and unlock via iso_6m_lsi85
+  click(a, '[data-view="program"]');
+  const roadmapText = a.d.getElementById("stage-roadmap").textContent;
+  assert.match(roadmapText, /FAZ 3A — AKTİF/);
+  assert.match(roadmapText, /FAZ 3B — KİLİTLİ/);
+  assert.match(
+    roadmapText,
+    /Program 20\. Haftada \/ Post-Op 8\. Ayda \(Mart 2027\) 4\. Aşamaya \(Sahaya Dönüş\) geçilir/,
+  );
+  // run_lvl_5 is checked by default
+  assert.equal(
+    a.d.querySelector('[data-criterion="run_lvl_5"]').checked,
+    true,
+  );
+  // Unlock Faz 3B by checking 6-month isokinetic milestone
+  tick(a, a.d.querySelector('[data-criterion="iso_6m_lsi85"]'), true);
+  assert.equal(
+    a.d.querySelector('[data-early-s3-item="field_3b_cuts_decel"]').disabled,
+    false,
+  );
+  a.close();
+});
+
+test("drop_land displays Kutu (cm), reads legacy kg values cleanly, and excludes them from kg volume", () => {
+  const stored = JSON.stringify({
+    version: 4,
+    weeks: {},
+    sessions: {
+      "9-2": {
+        date: "2026-12-19",
+        entries: {
+          "drop_land-0": { kg: "30", reps: "8", rir: "2", done: true },
+          "drop_land-1": { kg: "40", reps: "6", rir: "2", done: true },
+          "flat_chest_press-0": { kg: "50", reps: "10", rir: "2", done: true },
+        },
+      },
+    },
+  });
+  const a = app({
+    stored: {
+      [KEY]: stored,
+      [UIKEY]: JSON.stringify({ week: 9, day: 2, view: "training" }),
+    },
+  });
+  const dl = a.d.getElementById("exercise-drop_land");
+  assert.match(dl.textContent, /KUTU\s*cm/i);
+  assert.match(dl.textContent, /Ağırlıksız \(vücut ağırlığıyla\)/);
+  assert.equal(a.d.querySelector(input("drop_land-0", "kg")).value, "30");
+  assert.equal(a.d.querySelector(input("drop_land-1", "kg")).value, "40");
+  // Volume should count ONLY flat_chest_press (50*10 = 500 kg), NOT drop_land (30*8 + 40*6)
+  assert.equal(a.d.getElementById("hero-weekly-volume").textContent, "500 kg");
+
+  click(a, '[data-view="history"]');
+  const histText = a.d.getElementById("history-list").textContent;
+  assert.match(histText, /30 \/ 40 cm\s*× 8 \/ 6 tekrar/);
+  a.close();
+});
+
+test("LSI calculator computes Epley 1RM and Right/Left LSI percentage and persists across reload", () => {
+  let a = app();
+  click(a, '[data-view="program"]');
+  const card = a.d.getElementById("lsi-clinical-card");
+  assert.match(
+    card.textContent,
+    /Salonda makine ağırlıklarıyla H\/Q oranı hesaplanmaz/,
+  );
+  assert.match(card.textContent, /Adductor/);
+  assert.match(card.textContent, /buz pateni/);
+
+  fill(a, '[data-lsi-ex="uni_leg_extension"][data-lsi-field="rKg"]', "36");
+  fill(a, '[data-lsi-ex="uni_leg_extension"][data-lsi-field="rReps"]', "10");
+  fill(a, '[data-lsi-ex="uni_leg_extension"][data-lsi-field="lKg"]', "40");
+  fill(a, '[data-lsi-ex="uni_leg_extension"][data-lsi-field="lReps"]', "10");
+
+  // Epley: Right = 36*(1+10/30)=48.0, Left = 40*(1+10/30)=53.33 -> LSI = 90.0%
+  assert.match(
+    card.querySelector('[data-lsi-result="uni_leg_extension"]').textContent,
+    /%90\.0/,
+  );
+  const stored = a.w.localStorage.getItem(KEY);
+  a.close();
+
+  a = app({ stored: { [KEY]: stored } });
+  click(a, '[data-view="program"]');
+  assert.equal(
+    a.d.querySelector('[data-lsi-ex="uni_leg_extension"][data-lsi-field="rKg"]')
+      .value,
+    "36",
+  );
+  assert.match(
+    a.d.querySelector('[data-lsi-result="uni_leg_extension"]').textContent,
+    /%90\.0/,
+  );
   a.close();
 });

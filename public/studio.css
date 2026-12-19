@@ -3382,3 +3382,368 @@ body[data-day="2"] .hero-showcase-bg {
   .history-day.is-empty > header { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .history-day.is-empty .history-day-date { grid-column: 1 / -1; }
 }
+
+/* ==========================================================================
+   Dual Week Counters, Faz 3A/3B Split, Outdoor Drills & LSI Clinical Module
+   ========================================================================== */
+.stage-pill-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.stage-pill-counter small {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.stage-pill-counter.is-postop {
+  border-color: rgba(225, 29, 72, 0.36);
+  background: var(--tint);
+  color: var(--accent-soft);
+}
+.stage-dual-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.stage-dual-meta strong {
+  color: var(--ink);
+}
+
+.dual-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.calendar-ref-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 15px;
+  background: var(--soft);
+  display: grid;
+  gap: 6px;
+}
+.calendar-ref-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+.calendar-ref-box strong {
+  font-size: 13px;
+}
+
+.stage-card.is-wide-stage {
+  grid-column: 1 / -1;
+}
+.subphases-grid,
+.outdoor-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.subphase-box {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 15px;
+  background: var(--soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.subphase-box.is-active {
+  border-color: rgba(34, 197, 94, 0.42);
+}
+.subphase-box.is-locked {
+  border-color: rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.04);
+}
+.subphase-head {
+  display: grid;
+  gap: 4px;
+}
+.subphase-head h3 {
+  font-size: 14px;
+  margin: 2px 0 0;
+}
+.subphase-pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.subphase-window {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.subphase-summary {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+}
+.subphase-tracks {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink);
+  display: grid;
+  gap: 5px;
+}
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+.phase-pill.is-active {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+.phase-pill.is-locked {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+.phase-lock-banner {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--ink);
+}
+.outdoor-phase-block {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+.outdoor-phase-block.is-locked {
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.outdoor-phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.warmup-item.is-locked-item,
+.criterion-row.is-locked-row {
+  opacity: 0.72;
+}
+.run-level-card.is-phase-3a {
+  border-color: rgba(34, 197, 94, 0.36);
+}
+.target-tag.is-active-tag {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+/* LSI Force Symmetry & Clinical Test Tracker */
+.lsi-table {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.lsi-header,
+.lsi-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(135px, 1fr) minmax(135px, 1fr) minmax(175px, 1.2fr);
+  gap: 10px;
+  align-items: center;
+}
+.lsi-header {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  padding: 0 10px;
+}
+.lsi-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.lsi-ex-name strong {
+  display: block;
+  font-size: 12.5px;
+}
+.lsi-ex-name small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.lsi-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lsi-pair input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.lsi-pair span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.lsi-output {
+  display: grid;
+  gap: 4px;
+}
+.lsi-output small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.lsi-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+}
+.lsi-pill.lsi-empty {
+  color: var(--muted);
+  background: transparent;
+}
+.lsi-pill.lsi-high {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.38);
+}
+.lsi-pill.lsi-mid {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.38);
+}
+.lsi-pill.lsi-warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.38);
+}
+.lsi-pill.lsi-low {
+  background: rgba(225, 29, 72, 0.16);
+  color: #fb7185;
+  border-color: rgba(225, 29, 72, 0.38);
+}
+.lsi-avg-line {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lsi-warning-note {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.clinical-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+.clinical-milestones-box h3,
+.restrictions-box h3 {
+  font-size: 13.5px;
+  margin: 0 0 8px;
+}
+.restrictions-box {
+  border: 1px solid rgba(225, 29, 72, 0.38);
+  background: rgba(225, 29, 72, 0.06);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.restrictions-box h3 {
+  color: var(--accent-soft);
+}
+.restrictions-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink);
+  display: grid;
+  gap: 6px;
+}
+
+/* Light theme contrast overrides for new components */
+:root[data-theme="light"] .phase-pill.is-active,
+:root[data-theme="light"] .target-tag.is-active-tag,
+:root[data-theme="light"] .lsi-pill.lsi-high {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.12);
+}
+:root[data-theme="light"] .phase-pill.is-locked,
+:root[data-theme="light"] .lsi-pill.lsi-warn {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+}
+:root[data-theme="light"] .lsi-pill.lsi-mid {
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.12);
+}
+:root[data-theme="light"] .lsi-pill.lsi-low,
+:root[data-theme="light"] .restrictions-box h3 {
+  color: #be123c;
+}
+:root[data-theme="light"] .phase-lock-banner,
+:root[data-theme="light"] .lsi-warning-note {
+  background: rgba(254, 243, 199, 0.65);
+}
+
+@media (max-width: 960px) {
+  .dual-calendar-grid,
+  .subphases-grid,
+  .outdoor-split-grid,
+  .clinical-grid {
+    grid-template-columns: 1fr;
+  }
+  .lsi-header {
+    display: none;
+  }
+  .lsi-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

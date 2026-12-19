@@ -5,9 +5,23 @@
 export const MAX_SETS = 20;
 export const MAX_WEEKS = 52;
 export const DEFAULT_START_DATE = "2026-10-19"; // 1. haftanın başladığı Pazartesi (takvim tarihleri buradan hesaplanır)
-export const DEFAULT_MAX_WEEK = 22; // Covers Post-Op Week 11 (Week 1) through Post-Op Week 32 (Week 22, March Return to Play)
+export const DEFAULT_MAX_WEEK = 22; // Covers Program Week 1 (Post-Op 12) through Program Week 22 (Post-Op 33, March Return to Play)
 
-export const VALID_RUN_LEVELS = new Set(["1", "2", "3", "4", "5"]);
+export const VALID_RUN_LEVELS = new Set([
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "3a_cont",
+  "3a_speed",
+]);
+export const LSI_EXERCISE_IDS = new Set([
+  "uni_leg_curl",
+  "uni_leg_extension",
+  "uni_leg_press",
+]);
+export const DEFAULT_CRITERIA = { run_lvl_5: true };
 
 export const LEGACY_IDS = [
   "chest",
@@ -203,7 +217,7 @@ export const empty = ({ withDefaultHistory = true } = {}) => ({
   maxWeek: DEFAULT_MAX_WEEK,
   startDate: DEFAULT_START_DATE,
   weeks: {},
-  criteria: {},
+  criteria: withDefaultHistory ? { ...DEFAULT_CRITERIA } : {},
   sessions: withDefaultHistory ? structuredClone(DEFAULT_HISTORY_SESSIONS) : {},
 });
 
@@ -235,7 +249,7 @@ function normalizeSession(s) {
       throw Error("Kayıt alanı geçersiz.");
     t[field] = v;
   }
-  // Optional treadmill running level logged in this session ("1".."5")
+  // Optional treadmill running level logged in this session ("1".."5", "3a_cont", "3a_speed")
   if (s.runLevel !== undefined && s.runLevel !== "") {
     if (typeof s.runLevel !== "string" || !VALID_RUN_LEVELS.has(s.runLevel)) {
       throw Error("Koşu seviyesi geçersiz.");
@@ -255,6 +269,12 @@ function normalizeSession(s) {
     "early_s3_footwork",
     "early_s3_pogo",
     "early_s3_wall_pass",
+    "field_3a_fig8_shuffle",
+    "field_3a_45deg_ladder",
+    "field_3a_pass_slalom",
+    "field_3b_cuts_decel",
+    "field_3b_longpass_shot",
+    "field_3b_hurdle_hops",
   ]) {
     if (s[field] === true) t[field] = true;
   }
@@ -284,7 +304,7 @@ function normalizeSession(s) {
       }
       if (!object(v)) continue;
       const e = {};
-      for (const f of ["kg", "reps", "rir", "seconds"]) {
+      for (const f of ["kg", "cm", "reps", "rir", "seconds"]) {
         if (v[f] === undefined || v[f] === "") continue;
         if (
           typeof v[f] !== "string" ||
@@ -337,11 +357,33 @@ export function normalize(raw) {
   }
 
   if (object(raw.criteria)) {
+    out.criteria = {};
     for (const [cid, val] of Object.entries(raw.criteria)) {
       if (typeof cid === "string" && cid.length <= 64 && val === true) {
         out.criteria[cid] = true;
       }
     }
+  }
+
+  if (object(raw.lsiTests)) {
+    const lsi = {};
+    for (const [exId, rec] of Object.entries(raw.lsiTests)) {
+      if (!LSI_EXERCISE_IDS.has(exId) || !object(rec)) continue;
+      const item = {};
+      for (const f of ["rKg", "rReps", "lKg", "lReps"]) {
+        if (rec[f] === undefined || rec[f] === "") continue;
+        if (
+          typeof rec[f] !== "string" ||
+          rec[f].length > 20 ||
+          !Number.isFinite(Number(rec[f])) ||
+          Number(rec[f]) < 0
+        )
+          throw Error("LSI test değeri geçersiz.");
+        item[f] = rec[f];
+      }
+      if (Object.keys(item).length) lsi[exId] = item;
+    }
+    if (Object.keys(lsi).length) out.lsiTests = lsi;
   }
 
   for (const [k, s] of Object.entries(raw.sessions)) {
