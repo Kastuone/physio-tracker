@@ -258,6 +258,68 @@ export const OUTDOOR_DRILLS_PROTOCOL = {
   },
 };
 
+export const SINGLE_LEG_FAST_FLOW_NOTE =
+  "Sağ bacak bitince dinlenmeden direkt sola geç (sağ referans), sadece iki bacak bitince dinlen. Zaman kazanmak için üst gövde hareketiyle süperset yapabilirsin.";
+
+// Exam Week / Home Insurance Mode (2 weeks: pre-finals + finals week)
+export const EXAM_MAINTENANCE_PROTOCOL = {
+  tag: "SINAV HAFTASI · EVDE SİGORTA MODU (2 HAFTA)",
+  title: "Sınav Haftası / Evde Bakım & Aşil Sigortası",
+  subtitle:
+    "Salona gidemediğin yoğun sınav dönemlerinde (final öncesi hafta + final haftası) kas kütleni, hamstring greftini ve Aşil tendonunu 5 dakikada korumak için uygulanır. Bu günler 'Atlandı' yerine 'Evde Bakım' olarak kaydedilir.",
+  blocks: [
+    {
+      id: "home_quick",
+      title: "Evde 5 Dk Hızlı Sigorta (Haftada 3 Gün)",
+      items: [
+        {
+          id: "maint_wall_sit",
+          name: "Wall Sit (Duvar Oturuşu)",
+          prescription: "3 × 40 sn",
+          detail:
+            "Diz ~60°, ağırlığın en az yarısı bilinçli olarak ameliyatlı sağ bacakta.",
+        },
+        {
+          id: "maint_chair_bridge",
+          name: "Tek Bacak Sandalye / Yatak Köprüsü",
+          prescription: "3 × 12–15 (her bacak)",
+          detail:
+            "Hamstring greft hattı koruması; kalçayı kontrollü kaldırıp indir.",
+        },
+      ],
+    },
+    {
+      id: "school_achilles",
+      title: "Okul / Mola & Aşil Bakımı",
+      items: [
+        {
+          id: "maint_calf_iso",
+          name: "Düz Zeminde İzometrik Parmak Ucu Tutuşu",
+          prescription: "4 × 35–40 sn",
+          detail:
+            "Orta yükseklikte sabit duruş (ağrı < 3/10 tek bacak, üstündeyse çift bacak).",
+        },
+        {
+          id: "maint_step_split",
+          name: "Opsiyonel: Yavaş Tek Bacak Step-Down veya Vücut Ağırlığı Split Squat",
+          prescription: "3 × 8–10 (3 sn yavaş iniş)",
+          detail:
+            "Diz kapağı 2. parmak hizasında, 3 saniyede yavaş eksantrik iniş (sıfır valgus).",
+        },
+      ],
+    },
+  ],
+  get items() {
+    return this.blocks.flatMap((b) => b.items);
+  },
+};
+
+export const RETURN_RAMP_NOTE = {
+  tag: "SINAV SONRASI İLK SALON HAFTASI",
+  title: "Dönüş Rampa Haftası Notu",
+  text: "2 haftalık sınav arası sonrası ilk hafta: mevcut ağırlıkların %80–85'i ile 2–3 temiz idman + 10–15 dk 8.5 km/s akıcı koşu. 2. haftada %100 kilolara ve Faz 3A hızlanmasına (9.0–9.5 km/s) geç.",
+};
+
 // Backward-compatible alias for tests & legacy imports
 export const EARLY_STAGE3_PROTOCOL = OUTDOOR_DRILLS_PROTOCOL;
 
@@ -465,7 +527,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 1-2",
     tempo: "2 sn Çekiş - 3 sn İniş",
-    rest: "90",
+    perLeg: true,
+    fastFlow: true,
     alt: [
       "Seated Unilateral Leg Curl",
       "Lying Unilateral Leg Curl",
@@ -482,8 +545,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 2",
     tempo: "3 sn İniş - 1 sn Çıkış",
-    rest: "90",
     perLeg: true,
+    fastFlow: true,
     alt: [
       "Forward Heel-Tap Step-Down (20-25 cm)",
       "3. Aşama: Single-Leg Hurdle Hop & Deceleration",
@@ -499,8 +562,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "Failure",
     tempo: "Tepe ve dipte 1 sn",
-    rest: "60",
     perLeg: true,
+    fastFlow: true,
     alt: [
       "Dumbbell Single-Leg Calf Raise",
       "Seated Calf Raise Machine (Unilateral)",
@@ -702,8 +765,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 1-2",
     tempo: "3 sn İniş - 1 sn İtiş",
-    rest: "90",
     perLeg: true,
+    fastFlow: true,
     legacyId: "leg_press_ecc",
     alt: [
       "Horizontal Single-Leg Press (0°-90°)",
@@ -720,8 +783,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 2",
     tempo: "3 sn İniş - 1 sn Kalkış",
-    rest: "90",
     perLeg: true,
+    fastFlow: true,
     legacyId: "step_up",
     alt: [
       "Dumbbell Split Squat (Arka Ayak Yerde)",
@@ -739,8 +802,8 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 1-2",
     tempo: "1 sn Tepe Tutuş - 3 sn İniş",
-    rest: "75",
     perLeg: true,
+    fastFlow: true,
     alt: [
       "Tek Bacak Leg Extension (90°–45° Kısıtlı Açı)",
       "Tek Bacak Leg Extension (90°–0° Tam Açıklık)",
@@ -1464,6 +1527,11 @@ export function prescription(data, week, day) {
     const reduction =
       (s.reduce ? 1 : 0) + (s.physio && ex.category === "acl" ? 1 : 0);
     const target = Math.max(1, sets - reduction);
+    const baseRir =
+      stage.stage >= 3 &&
+      ["db_rdl", "barbell_box_squat", "uni_leg_press", "uni_leg_curl", "uni_leg_extension", "bulgarian_split_squat"].includes(id)
+        ? "RIR 1-2"
+        : ex.rir;
     return {
       id,
       lo: targetLo,
@@ -1471,11 +1539,10 @@ export function prescription(data, week, day) {
       index,
       target,
       count: s.setCounts?.[id] ?? target,
-      rest: ex.rest || (index < 4 ? "90" : "75"),
       rir:
-        s.reduce && ex.rir.includes("Failure")
+        s.reduce && baseRir.includes("Failure")
           ? "RIR 1-2 (Otoregülasyon)"
-          : ex.rir,
+          : baseRir,
       tempo: ex.tempo,
       category: ex.category,
     };

@@ -5,7 +5,7 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=10";
+} from "./sync-core.js?v=11";
 import {
   DAYS,
   EXERCISES,
@@ -18,6 +18,9 @@ import {
   RUNNING_PROTOCOL,
   EARLY_STAGE3_PROTOCOL,
   OUTDOOR_DRILLS_PROTOCOL,
+  SINGLE_LEG_FAST_FLOW_NOTE,
+  EXAM_MAINTENANCE_PROTOCOL,
+  RETURN_RAMP_NOTE,
   LSI_TEST_EXERCISES,
   CLINICAL_MILESTONES,
   ACTIVE_RESTRICTIONS,
@@ -32,9 +35,9 @@ import {
   postOpWeekForDate,
   programWeekForDate,
   prescription,
-} from "./program.js?v=10";
-import { icon } from "./icons.js?v=10";
-import { getExerciseVisual } from "./exercise-visuals.js?v=10";
+} from "./program.js?v=11";
+import { icon } from "./icons.js?v=11";
+import { getExerciseVisual } from "./exercise-visuals.js?v=11";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -81,10 +84,95 @@ let data = empty(),
     day: 0,
     view: "training",
     open: ["leg_press_ecc"],
-    timerSeconds: 90,
     theme: "dark",
   },
   toastTimeout;
+
+const CUSTOM_SENTINEL = "__custom__";
+const WEIGHT_PRESETS = [
+  "0",
+  "2.5",
+  "5",
+  "6",
+  "7",
+  "7.5",
+  "8",
+  "9",
+  "10",
+  "12",
+  "12.5",
+  "14",
+  "15",
+  "16",
+  "17",
+  "17.5",
+  "18",
+  "20",
+  "22.5",
+  "25",
+  "27.5",
+  "30",
+  "32.5",
+  "35",
+  "37.5",
+  "40",
+  "42.5",
+  "45",
+  "47.5",
+  "50",
+  "52.5",
+  "55",
+  "57.5",
+  "60",
+  "62.5",
+  "65",
+  "67.5",
+  "70",
+  "72.5",
+  "75",
+  "77.5",
+  "80",
+  "82.5",
+  "85",
+  "87.5",
+  "90",
+  "92.5",
+  "95",
+  "97.5",
+  "100",
+];
+const BOX_CM_PRESETS = ["0", "15", "20", "25", "30", "35", "40", "45", "50"];
+const REP_PRESETS = [
+  ...Array.from({ length: 20 }, (_, i) => String(i + 1)),
+  "25",
+  "30",
+  "35",
+  "40",
+  "45",
+  "60",
+];
+const DURATION_PRESETS = [
+  "10",
+  "15",
+  "20",
+  "25",
+  "30",
+  "35",
+  "40",
+  "45",
+  "50",
+  "60",
+  "75",
+  "90",
+];
+const RIR_PRESETS = [
+  { value: "0", label: "0 (Tükeniş)" },
+  { value: "1", label: "1" },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "4", label: "4" },
+];
+const customCells = new Set();
 
 function demoData() {
   const d = empty();
@@ -148,19 +236,9 @@ try {
       open: Array.isArray(u.open)
         ? u.open.filter((id) => Object.hasOwn(EXERCISES, id))
         : ui.open,
-      timerSeconds: [45, 60, 75, 90, 120].includes(u.timerSeconds)
-        ? u.timerSeconds
-        : 90,
       theme: ["dark", "light"].includes(u.theme) ? u.theme : "dark",
     };
     if (!ui.open.length) ui.open = [getDayRows(ui.week, ui.day)[0][0]];
-    if (Number.isFinite(u.timerEnd)) ui.timerEnd = u.timerEnd;
-    if (
-      Number.isFinite(u.timerRemaining) &&
-      u.timerRemaining >= 0 &&
-      u.timerRemaining <= 180
-    )
-      ui.timerRemaining = u.timerRemaining;
   }
 } catch {}
 
@@ -417,8 +495,15 @@ const performance = (e, id) => {
   return `${loadVal === "" ? "—" : loadVal} ${lm.unit} × ${e.reps ?? e.seconds ?? "—"} ${unit}`;
 };
 
+function maintenanceDoneCount(s) {
+  return EXAM_MAINTENANCE_PROTOCOL.items.filter((it) => s?.[it.id]).length;
+}
+function isMaintenanceSession(s) {
+  return !!(s?.maintenance || maintenanceDoneCount(s) > 0);
+}
+
 const shortWeekday = (d) => d.toLocaleDateString("tr-TR", { weekday: "short" });
-// Her kayıtlı gün ayrı bir satır: tamamlanan antrenmanlar + "spora gitmedim" günleri.
+// Her kayıtlı gün ayrı bir satır: tamamlanan antrenmanlar + "evde bakım" + "spora gitmedim" günleri.
 function daySummaries() {
   return Object.entries(data.sessions)
     .map(([key, s]) => {
@@ -431,7 +516,10 @@ function daySummaries() {
           : DAYS[dayIndex];
       if (!dayInfo) return null;
       const doneEntries = recorded(s).filter(([, entry]) => entry?.done);
-      if (!doneEntries.length && !s.skipped && !s.runLevel) return null;
+      const maintCount = maintenanceDoneCount(s);
+      const maintenance = isMaintenanceSession(s);
+      if (!doneEntries.length && !s.skipped && !s.runLevel && !maintenance)
+        return null;
       const volume = doneEntries.reduce((sum, [entryKey, entry]) => {
         const id = entryKey.replace(/-\d+$/, "");
         return !countsTowardVolume(id)
@@ -450,6 +538,8 @@ function daySummaries() {
         date: sd.date,
         iso: sd.date ? isoOf(sd.date) : "",
         skipped: !!s.skipped,
+        maintenance,
+        maintCount,
         runLevel: s.runLevel || "",
         volume,
         doneSets: doneEntries.length,
@@ -588,10 +678,18 @@ function renderHeroDashboard() {
             ? `<strong>${esc(shortWeekday(item.date))}</strong><span>${esc(fmtShort(item.date))}</span>`
             : `<strong>${esc(item.dayName)}</strong><span>${item.week}. hf</span>`;
           const stat =
-            item.skipped && !item.doneSets
-              ? `<span class="hero-day-skip">Spora gitmedim</span>`
-              : `<span><b>${item.doneSets}</b> set${item.runLevel ? ` · Koşu ${esc(formatRunLevelShort(item.runLevel))}` : ""}</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
-          return `<div class="hero-day-row ${item.skipped && !item.doneSets ? "is-skipped" : ""}" data-view="history" role="button" tabindex="0">
+            item.maintenance && !item.doneSets
+              ? `<span class="hero-day-maint">Evde Bakım (${item.maintCount}/${EXAM_MAINTENANCE_PROTOCOL.items.length})</span>`
+              : item.skipped && !item.doneSets
+                ? `<span class="hero-day-skip">Spora gitmedim</span>`
+                : `<span><b>${item.doneSets}</b> set${item.runLevel ? ` · Koşu ${esc(formatRunLevelShort(item.runLevel))}` : ""}${item.maintenance ? " · Evde Bakım" : ""}</span><small>${item.volume.toLocaleString("tr-TR")} kg</small>`;
+          const rowCls =
+            item.maintenance && !item.doneSets
+              ? "is-maintenance"
+              : item.skipped && !item.doneSets
+                ? "is-skipped"
+                : "";
+          return `<div class="hero-day-row ${rowCls}" data-view="history" role="button" tabindex="0">
               <div class="hero-day-date">${dayText}</div>
               <div class="hero-day-info"><b>${esc(item.title)}</b><small>${esc(sourceLabel(item))}</small></div>
               <div class="hero-day-stat">${stat}</div>
@@ -697,6 +795,126 @@ function renderStageBanner() {
         : ""
     }
   `;
+}
+
+function renderMaintenanceCard() {
+  const card = $("exam-maintenance-card");
+  if (!card) return;
+  const s = session();
+  const active = isMaintenanceSession(s);
+  card.hidden = !active;
+  if (!active) return;
+  card.open = true;
+
+  const items = EXAM_MAINTENANCE_PROTOCOL.items;
+  const doneCount = maintenanceDoneCount(s);
+
+  $("maint-tag").textContent = EXAM_MAINTENANCE_PROTOCOL.tag;
+  $("maint-title").textContent = EXAM_MAINTENANCE_PROTOCOL.title;
+  $("maint-status-badge").textContent =
+    doneCount === items.length
+      ? `${doneCount}/${items.length} Tamamlandı ✓`
+      : `${doneCount}/${items.length} adım`;
+  $("maint-status-badge").className =
+    "warmup-status" + (doneCount > 0 ? " is-complete is-maint-status" : "");
+
+  $("exam-maintenance-body").innerHTML = `
+    <p class="warmup-intro">${esc(EXAM_MAINTENANCE_PROTOCOL.subtitle)}</p>
+    <div class="maint-blocks-grid">
+      ${EXAM_MAINTENANCE_PROTOCOL.blocks
+        .map(
+          (block) => `
+          <div class="maint-block">
+            <h3>${esc(block.title)}</h3>
+            <div class="criteria-list">
+              ${block.items
+                .map((it) => {
+                  const checked = !!s[it.id];
+                  return `
+                    <label class="criterion-row maint-row ${checked ? "is-checked" : ""}">
+                      <input type="checkbox" autocomplete="off" data-maint-item="${it.id}" ${checked ? "checked" : ""} />
+                      <div>
+                        <div class="criterion-title-line">
+                          <strong>${esc(it.name)}</strong>
+                          <span class="target-tag">${esc(it.prescription)}</span>
+                        </div>
+                        <small>${esc(it.detail)}</small>
+                      </div>
+                    </label>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `,
+        )
+        .join("")}
+    </div>
+    <p class="maint-ramp-hint"><strong>${esc(RETURN_RAMP_NOTE.title)}:</strong> ${esc(RETURN_RAMP_NOTE.text)}</p>
+  `;
+}
+
+function renderFieldControl(exId, ek, n, field, val, exName, lm, unit) {
+  const ariaLabel = `${exName}, ${n + 1}. set ${
+    field === "kg"
+      ? lm.unit === "cm"
+        ? "kutu yüksekliği (cm)"
+        : "ağırlık (kg)"
+      : field === "reps"
+        ? unit === "sn"
+          ? "süre (sn)"
+          : "tekrar"
+        : "RIR"
+  }`;
+  const cellKey = `${ek}:${field}`;
+  const strVal = val === undefined || val === null ? "" : String(val);
+
+  if (field !== "rir" && customCells.has(cellKey)) {
+    const ph = field === "kg" && lm.unit === "cm" ? "cm" : "—";
+    return `<span class="custom-field-wrap" data-custom-wrap="${cellKey}"><input type="number" inputmode="${field === "reps" ? "numeric" : "decimal"}" min="0" step="${field === "reps" ? "1" : "any"}" data-field="${field}" data-custom-input="1" value="${esc(strVal)}" placeholder="${ph}" aria-label="${esc(ariaLabel)}"><button type="button" class="custom-back-btn" data-exit-custom="${cellKey}" title="Listeye dön" aria-label="Açılır listeye dön">▾</button></span>`;
+  }
+
+  let optionsHtml = `<option value="">—</option>`;
+  if (field === "rir") {
+    const known = new Set(RIR_PRESETS.map((p) => p.value));
+    if (strVal && !known.has(strVal)) {
+      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}</option>`;
+    }
+    optionsHtml += RIR_PRESETS.map(
+      (p) =>
+        `<option value="${p.value}" ${strVal === p.value ? "selected" : ""}>${esc(p.label)}</option>`,
+    ).join("");
+  } else if (field === "kg") {
+    const isCm = lm.unit === "cm";
+    const list = isCm ? BOX_CM_PRESETS : WEIGHT_PRESETS;
+    const known = new Set(list);
+    if (strVal && !known.has(strVal)) {
+      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}${isCm ? " cm" : ""}</option>`;
+    }
+    optionsHtml += list
+      .map((v) => {
+        const label = isCm ? (v === "0" ? "0 (Yerden)" : `${v} cm`) : v;
+        return `<option value="${v}" ${strVal === v ? "selected" : ""}>${esc(label)}</option>`;
+      })
+      .join("");
+    optionsHtml += `<option value="${CUSTOM_SENTINEL}">Özel...</option>`;
+  } else {
+    const isSec = unit === "sn";
+    const list = isSec ? DURATION_PRESETS : REP_PRESETS;
+    const known = new Set(list);
+    if (strVal && !known.has(strVal)) {
+      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}${isSec ? " sn" : ""}</option>`;
+    }
+    optionsHtml += list
+      .map((v) => {
+        const label = isSec ? `${v} sn` : v;
+        return `<option value="${v}" ${strVal === v ? "selected" : ""}>${esc(label)}</option>`;
+      })
+      .join("");
+    optionsHtml += `<option value="${CUSTOM_SENTINEL}">Özel...</option>`;
+  }
+
+  return `<select class="set-select" data-field="${field}" aria-label="${esc(ariaLabel)}">${optionsHtml}</select>`;
 }
 
 function renderWarmupCard() {
@@ -954,22 +1172,18 @@ function renderExercise(r) {
       <span class="chevron">${icon("chevron")}</span>
     </summary>
     <div class="exercise-body">
-      <div class="exercise-visual-card">
-        <div class="visual-diagram">${vis.svg}</div>
-        <div class="visual-meta">
-          <span class="visual-kicker">HAREKET &amp; BİYOMEKANİK REHBERİ</span>
-          <h4>${esc(vis.turkishTitle)}</h4>
-          <p class="visual-equip">${esc(vis.equipment)}</p>
-          <ul class="visual-cues">
-            ${vis.cues.map((c) => `<li>${esc(c)}</li>`).join("")}
-          </ul>
-        </div>
-      </div>
       <div class="exercise-info">
         <span class="target-tag">${r.count} set × ${repRange}${perLegText}</span>
         <span>Yoğunluk: <strong>${esc(r.rir)}</strong></span>
         <span>Tempo: <strong>${esc(r.tempo)}</strong></span>
-        <button type="button" class="rest-chip" data-seconds="${r.rest}" title="Sayacı ${r.rest} saniyeye ayarla">${r.rest} sn dinlenme ⏱</button>
+      </div>
+      <div class="exercise-tech-note">
+        <p>${esc(ex.note || "Ağırlığı kontrollü indir, hareketi güvenli aralıkta tamamla.")}</p>
+        ${
+          ex.fastFlow
+            ? `<p class="fast-flow-note"><span class="fast-flow-badge">HIZLI AKIŞ</span> ${esc(SINGLE_LEG_FAST_FLOW_NOTE)}</p>`
+            : ""
+        }
       </div>
       <p class="previous-line">${
         last
@@ -990,27 +1204,25 @@ function renderExercise(r) {
         ${Array.from({ length: r.count }, (_, n) => {
           const ek = `${r.id}-${n}`,
             e = s.entries?.[ek] || {},
-            loadVal = entryLoad(e);
+            loadVal = entryLoad(e),
+            exTitle = exerciseName(s, r.id);
           return `<div class="set-row ${e.done ? "is-done" : ""}" data-entry="${ek}">
             <span class="set-number">${String(n + 1).padStart(2, "0")}</span>
             ${["kg", "reps", "rir"]
-              .map((f) => {
-                const val = f === "kg" ? loadVal : e[f];
-                const ph = f === "kg" && lm.unit === "cm" ? "0 / 20" : "—";
-                const lbl =
-                  f === "kg"
-                    ? lm.unit === "cm"
-                      ? "kutu yüksekliği (cm)"
-                      : "ağırlık (kg)"
-                    : f === "reps"
-                      ? unit === "sn"
-                        ? "süre (sn)"
-                        : "tekrar"
-                      : "RIR";
-                return `<input type="number" inputmode="${f === "reps" ? "numeric" : "decimal"}" min="0" step="${f === "reps" ? "1" : "any"}" data-field="${f}" value="${esc(val)}" placeholder="${ph}" aria-label="${esc(exerciseName(s, r.id))}, ${n + 1}. set ${lbl}">`;
-              })
+              .map((f) =>
+                renderFieldControl(
+                  r.id,
+                  ek,
+                  n,
+                  f,
+                  f === "kg" ? loadVal : e[f],
+                  exTitle,
+                  lm,
+                  unit,
+                ),
+              )
               .join("")}
-            <button class="done-button" data-done="${ek}" aria-label="${esc(exerciseName(s, r.id))}, ${n + 1}. set ${e.done ? "tamamlandı, geri al" : "tamamla"}" aria-pressed="${!!e.done}">${icon("check")}</button>
+            <button class="done-button" data-done="${ek}" aria-label="${esc(exTitle)}, ${n + 1}. set ${e.done ? "tamamlandı, geri al" : "tamamla"}" aria-pressed="${!!e.done}">${icon("check")}</button>
           </div>`;
         }).join("")}
       </div>
@@ -1033,7 +1245,18 @@ function renderExercise(r) {
           : ""
       }
       <details class="exercise-options">
-        <summary>Biyomekanik uygulama notu &amp; aşama alternatifleri</summary>
+        <summary>Biyomekanik rehber &amp; hareket varyasyonları</summary>
+        <div class="exercise-visual-card">
+          <div class="visual-diagram">${vis.svg}</div>
+          <div class="visual-meta">
+            <span class="visual-kicker">HAREKET &amp; BİYOMEKANİK REHBERİ</span>
+            <h4>${esc(vis.turkishTitle)}</h4>
+            <p class="visual-equip">${esc(vis.equipment)}</p>
+            <ul class="visual-cues">
+              ${vis.cues.map((c) => `<li>${esc(c)}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
         ${
           ex.alt?.length
             ? `<label>Hareket / Aşama Varyasyonu Seçimi<select data-alt="${r.id}" ${hasEntries ? "disabled" : ""}>${[
@@ -1051,7 +1274,7 @@ function renderExercise(r) {
                 .join("")}</select></label>`
             : ""
         }
-        <p>${hasEntries && ex.alt?.length ? "Kaydın hangi harekete ait olduğunu korumak için seçim kilitli. " : ""}${esc(ex.note || "Ağırlığı kontrollü indir, hareketi güvenli aralıkta tamamla.")}<br><strong>RIR:</strong> Set sonunda formu bozmadan cepte kalan tekrar sayısı. Ana hareketlerden önce 2 kademeli ısınma seti uygula.</p>
+        <p>${hasEntries && ex.alt?.length ? "Kaydın hangi harekete ait olduğunu korumak için seçim kilitli. " : ""}<strong>RIR:</strong> Set sonunda formu bozmadan cepte kalan tekrar sayısı. Ana hareketlerden önce 2 kademeli ısınma seti uygula.</p>
       </details>
     </div>
   </details>`;
@@ -1073,13 +1296,15 @@ function updateProgress() {
   $("mobile-progress").textContent = `${done} / ${total} set tamam`;
   $("ring-value").style.strokeDashoffset =
     439.823 * (1 - (total ? done / total : 0));
-  $("progress-text").textContent = session().skipped
-    ? "Bu seans atlandı; kayıtların korunuyor."
-    : done && done === total
-      ? "Seans tamam. Emeğin kayıt altında."
-      : done
-        ? "İyi gidiyorsun. Eksantrik kontrolü koru."
-        : "İlk setinle başlayalım.";
+  $("progress-text").textContent = isMaintenanceSession(session())
+    ? `Evde Bakım Modu aktif (${maintenanceDoneCount(session())}/${EXAM_MAINTENANCE_PROTOCOL.items.length} adım). Devamlılık serisi korunuyor.`
+    : session().skipped
+      ? "Bu seans atlandı; kayıtların korunuyor."
+      : done && done === total
+        ? "Seans tamam. Emeğin kayıt altında."
+        : done
+          ? "İyi gidiyorsun. Eksantrik kontrolü koru."
+          : "İlk setinle başlayalım.";
   const text =
     done && done === total
       ? "Seansı gözden geçir"
@@ -1105,12 +1330,23 @@ function renderSkipBar() {
   const s = session(),
     planned = plannedDate(ui.week, ui.day),
     skipped = !!s.skipped,
+    maint = isMaintenanceSession(s),
+    maintCount = maintenanceDoneCount(s),
     actual = s.date && s.date !== isoOf(planned) ? dateOf(s.date) : null;
   $("skip-date").textContent =
     fmtLong(planned) + (actual ? ` · Kayıtlı tarih: ${fmtShort(actual)}` : "");
-  $("skip-state").textContent = skipped
-    ? "Bu gün 'spora gitmedim' olarak kayıtlı. Girdiğin setler silinmez."
-    : "";
+  $("skip-state").textContent = maint
+    ? `Bu gün 'Evde Bakım (Sınav Sigortası)' olarak kayıtlı (${maintCount}/${EXAM_MAINTENANCE_PROTOCOL.items.length} adım). Devamlılık serisi korunur.`
+    : skipped
+      ? "Bu gün 'spora gitmedim' olarak kayıtlı. Girdiğin setler silinmez."
+      : "";
+  const mb = $("maintenance-toggle");
+  if (mb) {
+    mb.textContent = maint
+      ? "Evde Bakım ✓ · kapat"
+      : "Sınav / Evde Bakım";
+    mb.setAttribute("aria-pressed", String(maint));
+  }
   const b = $("skip-toggle");
   b.textContent = skipped ? "Spora gitmedim ✓ · geri al" : "Spora gitmedim";
   b.setAttribute("aria-pressed", String(skipped));
@@ -1124,6 +1360,7 @@ function renderTraining() {
   document.body.dataset.day = String(ui.day);
   renderWeekSelectors();
   renderStageBanner();
+  renderMaintenanceCard();
   renderWarmupCard();
   renderRunningCard();
   renderEarlyStage3Card();
@@ -1140,8 +1377,16 @@ function renderTraining() {
       : `${esc(day.title)}`;
   $("workout-subtitle").textContent = getDayFocus(ui.week, ui.day);
   $("day-tabs").innerHTML = DAYS.map((d, i) => {
-    const skipped = !!data.sessions[`${ui.week}-${i}`]?.skipped;
-    return `<button data-day="${i}" aria-pressed="${i === ui.day}" class="${skipped ? "is-skipped" : ""}"><span class="day-number">0${i + 1} · ${d.code}</span><span><b>${d.day} · ${fmtShort(plannedDate(ui.week, i))}</b><small>${d.title}</small>${skipped ? '<em class="day-skip-tag">Spora gitmedim</em>' : ""}</span></button>`;
+    const ds = data.sessions[`${ui.week}-${i}`];
+    const skipped = !!ds?.skipped;
+    const maint = isMaintenanceSession(ds);
+    const cls = maint ? "is-maintenance" : skipped ? "is-skipped" : "";
+    const tag = maint
+      ? '<em class="day-maint-tag">Evde Bakım</em>'
+      : skipped
+        ? '<em class="day-skip-tag">Spora gitmedim</em>'
+        : "";
+    return `<button data-day="${i}" aria-pressed="${i === ui.day}" class="${cls}"><span class="day-number">0${i + 1} · ${d.code}</span><span><b>${d.day} · ${fmtShort(plannedDate(ui.week, i))}</b><small>${d.title}</small>${tag}</span></button>`;
   }).join("");
   renderSkipBar();
   $("exercise-list").innerHTML = prescription(data, ui.week, ui.day)
@@ -1149,7 +1394,9 @@ function renderTraining() {
     .join("");
   for (const field of ["date", "note", "next", "bike"])
     $(field).value = s[field] || "";
-  for (const field of ["skipped", "cooldown"]) $(field).checked = !!s[field];
+  for (const field of ["skipped", "maintenance", "cooldown"]) {
+    if ($(field)) $(field).checked = !!s[field];
+  }
   // Isınma kutusu yalnızca aktif haftanın tüm ısınma adımları işaretliyse dolu görünür.
   $("warmup").checked = warmupProto.items.every((it) => s[it.id]);
   updateProgress();
@@ -1411,6 +1658,38 @@ function renderProgram() {
     updateLsiResultsOnly();
   }
 
+  if ($("return-ramp-card")) {
+    $("return-ramp-card").innerHTML = `
+      <div class="section-line">
+        <h2>${esc(RETURN_RAMP_NOTE.title)} &amp; Sınav Haftası Sigorta Modu</h2>
+        <span>${esc(RETURN_RAMP_NOTE.tag)}</span>
+      </div>
+      <div class="ramp-banner" role="note">
+        <strong>Dönüş Rampa Haftası:</strong> ${esc(RETURN_RAMP_NOTE.text)}
+      </div>
+      <div class="maint-blocks-grid">
+        ${EXAM_MAINTENANCE_PROTOCOL.blocks
+          .map(
+            (block) => `
+            <div class="maint-block">
+              <h3>${esc(block.title)}</h3>
+              <ul class="subphase-tracks">
+                ${block.items
+                  .map(
+                    (it) =>
+                      `<li><strong>${esc(it.name)} (${esc(it.prescription)}):</strong> ${esc(it.detail)}</li>`,
+                  )
+                  .join("")}
+              </ul>
+            </div>
+          `,
+          )
+          .join("")}
+      </div>
+      <p class="small">Yoğun sınav dönemlerinde Antrenman sekmesindeki <strong>"Sınav / Evde Bakım"</strong> düğmesini açarak ilgili günü "Atlandı" yerine <strong>Evde Bakım</strong> olarak kaydedebilirsin.</p>
+    `;
+  }
+
   $("adaptation-context").textContent =
     `Program ${ui.week}. hafta (Post-Op ${selPostOp}. hafta · ${subPhase ? subPhase.shortLabel : `${stage.stage}. Aşama`}) · ${DAYS[ui.day].day}. Seçili hafta ve günün otoregülasyon ayarları.`;
   if ($("surgery-date-note")) {
@@ -1570,6 +1849,7 @@ function renderHistory() {
     s.note ||
     s.next ||
     s.skipped ||
+    isMaintenanceSession(s) ||
     s.date ||
     s.bike ||
     s.runLevel ||
@@ -1582,9 +1862,15 @@ function renderHistory() {
         ? n
         : n + Number(e.kg || 0) * Number(e.reps || 0);
     }, 0),
-    skippedDays = all.filter(([, s]) => s.skipped).length;
+    maintenanceDays = all.filter(([, s]) => isMaintenanceSession(s)).length,
+    skippedDays = all.filter(
+      ([, s]) => s.skipped && !isMaintenanceSession(s),
+    ).length;
   $("history-stats").innerHTML =
     `<div><strong>${all.length}</strong><span>kayıtlı seans</span></div><div><strong>${done.length}</strong><span>tamamlanan set</span></div><div><strong>${volume.toLocaleString("tr-TR")}</strong><span>kg · toplam hacim (kg × tekrar)</span></div>` +
+    (maintenanceDays
+      ? `<div><strong>${maintenanceDays}</strong><span>evde bakım günü</span></div>`
+      : "") +
     (skippedDays
       ? `<div><strong>${skippedDays}</strong><span>spora gitmediğim gün</span></div>`
       : "");
@@ -1657,6 +1943,8 @@ function renderHistory() {
       outdoorCount = OUTDOOR_DRILLS_PROTOCOL.items.filter(
         (it) => s[it.id],
       ).length,
+      maintActive = isMaintenanceSession(s),
+      maintCount = maintenanceDoneCount(s),
       legacyEarlyCount = [
         "early_s3_footwork",
         "early_s3_pogo",
@@ -1666,7 +1954,10 @@ function renderHistory() {
       ? `<span class="history-weekday">${esc(date.toLocaleDateString("tr-TR", { weekday: "long" }))}</span><strong>${esc(date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }))}</strong>${planned ? "<small>takvimdeki gün</small>" : ""}`
       : `<span class="history-weekday">${esc(dayInfo.day)}</span><strong>Tarih girilmedi</strong>`;
     const chips = [
-      s.skipped
+      maintActive
+        ? `<span class="history-chip is-maint">Evde Bakım${maintCount ? ` · ${maintCount}/${EXAM_MAINTENANCE_PROTOCOL.items.length} adım` : ""}</span>`
+        : "",
+      s.skipped && !maintActive
         ? '<span class="history-chip is-skip">Spora gitmedim</span>'
         : "",
       doneCount
@@ -1703,7 +1994,7 @@ function renderHistory() {
         return `<div class="history-exercise"><h3>${esc(exerciseName(s, id))}</h3><div class="history-sets"><b>${esc(ps.kg)} ${esc(ps.loadUnit)}</b> <span>× ${esc(ps.reps)} ${esc(ps.unit)}</span><small>${mine.length} set${doneHere === mine.length ? " ✓" : ` · ${doneHere} tamam, ${mine.length - doneHere} taslak`}${rirs.replace(/[— /]/g, "") ? " · RIR " + esc(rirs) : ""}</small></div></div>`;
       })
       .join("");
-    return `<article class="history-session history-day ${archive ? "is-archived-session" : ""} ${s.skipped ? "is-skipped" : ""} ${empty ? "is-empty" : ""}">
+    return `<article class="history-session history-day ${archive ? "is-archived-session" : ""} ${maintActive ? "is-maintenance" : ""} ${s.skipped && !maintActive ? "is-skipped" : ""} ${empty ? "is-empty" : ""}">
       <header>
         <div class="history-day-date">${dateHtml}</div>
         <div class="history-day-meta">
@@ -1769,12 +2060,13 @@ function render() {
   if (blocked)
     document
       .querySelectorAll(
-        "main input,main textarea,main [data-alt],main [data-plus],main [data-minus],main [data-done],main [data-run-level]",
+        "main input,main select,main textarea,main [data-alt],main [data-plus],main [data-minus],main [data-done],main [data-run-level],main #maintenance-toggle,main #skip-toggle",
       )
       .forEach((el) => (el.disabled = true));
 }
 
 function selectSession(week, day) {
+  customCells.clear();
   ui.week = Math.max(1, Math.min(MAX_WEEKS, Number(week) || 1));
   if (ui.week > (data.maxWeek || DEFAULT_MAX_WEEK)) {
     data.maxWeek = ui.week;
@@ -1825,7 +2117,7 @@ function start() {
   const input =
     [...el.querySelectorAll(".set-row")]
       .find((r) => !r.classList.contains("is-done"))
-      ?.querySelector("input") || el.querySelector("input");
+      ?.querySelector("[data-field]") || el.querySelector("[data-field]");
   input?.focus({ preventScroll: true });
 }
 
@@ -1905,6 +2197,33 @@ document.addEventListener("click", async (e) => {
     toast(ui.theme === "dark" ? "Koyu tema aktif." : "Açık tema aktif.");
     return;
   }
+  if (b.id === "maintenance-toggle") {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const was = isMaintenanceSession(session()),
+      planned = isoOf(plannedDate(ui.week, ui.day));
+    mutate((s) => {
+      if (was) {
+        delete s.maintenance;
+        for (const it of EXAM_MAINTENANCE_PROTOCOL.items) delete s[it.id];
+        if (s.date === planned && !recorded(s).length && !s.runLevel && !s.skipped)
+          delete s.date;
+      } else {
+        s.maintenance = true;
+        delete s.skipped;
+        if (!s.date) s.date = planned;
+      }
+    });
+    render();
+    toast(
+      was
+        ? "Evde Bakım modu bu gün için kapatıldı."
+        : "Sınav Haftası / Evde Bakım modu açıldı. Devamlılık serisi korunur.",
+    );
+    return;
+  }
   if (b.id === "skip-toggle") {
     if (blocked) {
       toast("Kayıt kurtarılana kadar düzenleme kapalı.");
@@ -1915,10 +2234,16 @@ document.addEventListener("click", async (e) => {
     mutate((s) => {
       if (was) {
         delete s.skipped;
-        if (s.date === planned && !recorded(s).length && !s.runLevel)
+        if (
+          s.date === planned &&
+          !recorded(s).length &&
+          !s.runLevel &&
+          !isMaintenanceSession(s)
+        )
           delete s.date;
       } else {
         s.skipped = true;
+        delete s.maintenance;
         if (!s.date) s.date = planned;
       }
     });
@@ -1928,6 +2253,19 @@ document.addEventListener("click", async (e) => {
         ? "Spora gitmedim işareti kaldırıldı."
         : "Bu gün 'spora gitmedim' olarak kaydedildi.",
     );
+    return;
+  }
+  if (b.dataset.exitCustom) {
+    const cellKey = b.dataset.exitCustom;
+    customCells.delete(cellKey);
+    const [ek, field] = cellKey.split(":");
+    const id = ek.replace(/-\d+$/, "");
+    renderTraining();
+    $("exercise-" + id).open = true;
+    const sel = $("exercise-" + id)?.querySelector(
+      `[data-entry="${ek}"] [data-field="${field}"]`,
+    );
+    sel?.focus({ preventScroll: true });
     return;
   }
   if (b.dataset.runLevel) {
@@ -2015,31 +2353,49 @@ document.addEventListener("click", async (e) => {
     }
     const ek = b.dataset.done,
       row = b.closest(".set-row"),
-      inputs = [...row.querySelectorAll("input")],
+      controls = [...row.querySelectorAll("[data-field]")],
       entry = session().entries?.[ek] || {},
       id = ek.replace(/-\d+$/, ""),
       lm = loadMeta(id);
-    const missingLoad = lm.unit === "cm" ? false : !inputs[0].value;
+    const missingLoad = lm.unit === "cm" ? false : !controls[0]?.value;
     if (
       !entry.done &&
       (missingLoad ||
-        !inputs[1].value ||
-        Number(inputs[1].value) < 1 ||
-        inputs.some((i) => !i.validity.valid))
+        !controls[1]?.value ||
+        Number(controls[1].value) < 1 ||
+        controls.some(
+          (i) =>
+            i.value === CUSTOM_SENTINEL ||
+            (i.validity && !i.validity.valid),
+        ))
     ) {
       $("error-" + id).hidden = false;
       $("error-" + id).textContent =
         lm.unit === "cm"
-          ? "Kutu yüksekliğini (yerden için 0 cm) ve en az 1 tekrarı gir."
-          : "Ağırlığı (0 olabilir) ve en az 1 tekrarı/süreyi gir.";
-      inputs.find((i) => (!i.value && !(lm.unit === "cm" && i === inputs[0])) || !i.validity.valid)?.focus();
+          ? "Kutu yüksekliğini (yerden için 0 cm) ve en az 1 tekrarı seç."
+          : "Ağırlığı (0 olabilir) ve en az 1 tekrarı/süreyi seç.";
+      controls
+        .find(
+          (i) =>
+            (!i.value && !(lm.unit === "cm" && i === controls[0])) ||
+            i.value === CUSTOM_SENTINEL ||
+            (i.validity && !i.validity.valid),
+        )
+        ?.focus();
       return;
     }
+    customCells.delete(`${ek}:kg`);
+    customCells.delete(`${ek}:reps`);
     const wasDone = !!entry.done;
     mutate((s) => {
       s.entries ??= {};
       s.entries[ek] ??= {};
-      if (lm.unit === "cm" && !inputs[0].value && !s.entries[ek].kg && !s.entries[ek].cm) {
+      if (
+        lm.unit === "cm" &&
+        !controls[0]?.value &&
+        !s.entries[ek].kg &&
+        !s.entries[ek].cm
+      ) {
         s.entries[ek].kg = "0";
       }
       s.entries[ek].done = !s.entries[ek].done;
@@ -2054,18 +2410,27 @@ document.addEventListener("click", async (e) => {
     if (!wasDone) completedButton?.classList.add("just-completed");
     toast(wasDone ? "Set yeniden düzenlemeye açıldı." : "Set tamamlandı.");
   }
-  if (b.dataset.seconds) {
-    ui.timerSeconds = Number(b.dataset.seconds);
-    delete ui.timerEnd;
-    ui.timerRemaining = ui.timerSeconds;
-    saveUI();
-    renderTimer();
-    toast(`Dinlenme sayacı ${ui.timerSeconds} saniyeye ayarlandı.`);
-  }
 });
 
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if (t.dataset?.maintItem) {
+    if (blocked) return;
+    const itemId = t.dataset.maintItem;
+    const planned = isoOf(plannedDate(ui.week, ui.day));
+    mutate((s) => {
+      if (t.checked) {
+        s[itemId] = true;
+        s.maintenance = true;
+        delete s.skipped;
+        if (!s.date) s.date = planned;
+      } else {
+        delete s[itemId];
+      }
+    });
+    renderTraining();
+    return;
+  }
   if (t.dataset?.warmupItem) {
     if (blocked) return;
     const itemId = t.dataset.warmupItem;
@@ -2144,69 +2509,115 @@ $("exercise-list").addEventListener(
   true,
 );
 
-$("exercise-list").addEventListener("input", (e) => {
-  const input = e.target;
-  if (!input.dataset.field) return;
-  const id = input.closest("[data-entry]").dataset.entry;
-  if (!input.validity.valid || input.value.length > 20) {
-    input.setAttribute("aria-invalid", "true");
-    $("error-" + id.replace(/-\d+$/, "")).hidden = false;
-    $("error-" + id.replace(/-\d+$/, "")).textContent =
+function handleFieldControlUpdate(control) {
+  if (!control.dataset.field) return;
+  const row = control.closest("[data-entry]");
+  if (!row) return;
+  const id = row.dataset.entry;
+  const field = control.dataset.field;
+  const exId = id.replace(/-\d+$/, "");
+
+  if (control.tagName === "SELECT" && control.value === CUSTOM_SENTINEL) {
+    const cellKey = `${id}:${field}`;
+    customCells.add(cellKey);
+    const n = Number(id.split("-").at(-1));
+    const e = session().entries?.[id] || {};
+    const curVal = field === "kg" ? entryLoad(e) : (e[field] ?? "");
+    const ex = EXERCISES[exId];
+    const unit = ex?.unitLabel || "tekrar";
+    const lm = loadMeta(exId);
+    const tmp = document.createElement("div");
+    tmp.innerHTML = renderFieldControl(
+      exId,
+      id,
+      n,
+      field,
+      curVal,
+      exerciseName(session(), exId),
+      lm,
+      unit,
+    );
+    const wrap = tmp.firstElementChild;
+    control.replaceWith(wrap);
+    const inp = wrap.querySelector("input");
+    inp?.focus();
+    inp?.select?.();
+    return;
+  }
+
+  if (
+    (control.validity && !control.validity.valid) ||
+    control.value.length > 20 ||
+    (control.value !== "" &&
+      (!Number.isFinite(Number(control.value)) || Number(control.value) < 0))
+  ) {
+    control.setAttribute("aria-invalid", "true");
+    $("error-" + exId).hidden = false;
+    $("error-" + exId).textContent =
       "Pozitif, geçerli bir sayı gir (ağırlık 0 olabilir); tekrar tam sayı olmalı. Geçersiz değer kaydedilmez.";
     return;
   }
-  input.removeAttribute("aria-invalid");
-  $("error-" + id.replace(/-\d+$/, "")).hidden = true;
+  control.removeAttribute("aria-invalid");
+  $("error-" + exId).hidden = true;
   mutate((s) => {
     s.entries ??= {};
     s.entries[id] ??= {};
-    const exId = id.replace(/-\d+$/, "");
-    if (input.dataset.field === "kg" && loadMeta(exId).unit === "cm") {
-      // Keep backward-compatible kg storage while clearing any redundant cm alias
+    if (field === "kg" && loadMeta(exId).unit === "cm") {
       delete s.entries[id].cm;
-      s.entries[id].kg = input.value;
+      s.entries[id].kg = control.value;
     } else {
-      s.entries[id][input.dataset.field] = input.value;
+      s.entries[id][field] = control.value;
     }
-    if (!input.value && ["kg", "reps"].includes(input.dataset.field)) {
-      if (!(input.dataset.field === "kg" && loadMeta(exId).unit === "cm")) {
+    if (!control.value && ["kg", "reps"].includes(field)) {
+      if (!(field === "kg" && loadMeta(exId).unit === "cm")) {
         delete s.entries[id].done;
       }
     }
   });
   updateProgress();
   const done = !!session().entries?.[id]?.done;
-  input.closest(".set-row").classList.toggle("is-done", done);
-  const doneButton = input.closest(".set-row").querySelector("button");
-  doneButton.setAttribute("aria-pressed", String(done));
-  doneButton.setAttribute(
-    "aria-label",
-    `${exerciseName(session(), id.replace(/-\d+$/, ""))}, ${Number(id.split("-").at(-1)) + 1}. set ${done ? "tamamlandı, geri al" : "tamamla"}`,
-  );
-  const exEl = input.closest(".exercise"),
-    r = prescription(data, ui.week, ui.day).find(
+  row.classList.toggle("is-done", done);
+  const doneButton = row.querySelector("[data-done]");
+  if (doneButton) {
+    doneButton.setAttribute("aria-pressed", String(done));
+    doneButton.setAttribute(
+      "aria-label",
+      `${exerciseName(session(), exId)}, ${Number(id.split("-").at(-1)) + 1}. set ${done ? "tamamlandı, geri al" : "tamamla"}`,
+    );
+  }
+  const exEl = control.closest(".exercise");
+  if (exEl) {
+    const r = prescription(data, ui.week, ui.day).find(
       (r) => r.id === exEl.dataset.exercise,
     );
-  exEl.querySelector(".summary-count").textContent =
-    Array.from(
-      { length: r.count },
-      (_, n) => session().entries?.[`${r.id}-${n}`],
-    ).filter((e) => e?.done).length +
-    "/" +
-    r.count;
-});
-
-$("exercise-list").addEventListener("change", (e) => {
-  if (e.target.dataset.field) {
-    const el = e.target.closest(".exercise"),
-      sel = el.querySelector("[data-alt]");
+    if (r) {
+      exEl.querySelector(".summary-count").textContent =
+        Array.from(
+          { length: r.count },
+          (_, n) => session().entries?.[`${r.id}-${n}`],
+        ).filter((e) => e?.done).length +
+        "/" +
+        r.count;
+    }
+    const sel = exEl.querySelector("[data-alt]");
     if (sel) {
       sel.disabled = recorded(session()).some(([ek]) =>
-        ek.startsWith(el.dataset.exercise + "-"),
+        ek.startsWith(exEl.dataset.exercise + "-"),
       );
       if (sel.disabled)
         sel.title = "Kayıtları korumak için hareket seçimi kilitli.";
     }
+  }
+}
+
+$("exercise-list").addEventListener("input", (e) => {
+  if (!e.target.dataset.field) return;
+  handleFieldControlUpdate(e.target);
+});
+
+$("exercise-list").addEventListener("change", (e) => {
+  if (e.target.dataset.field) {
+    handleFieldControlUpdate(e.target);
     return;
   }
   if (!e.target.dataset.alt) return;
@@ -2225,18 +2636,28 @@ for (const f of [
   "next",
   "bike",
   "skipped",
+  "maintenance",
   "cooldown",
   "physio",
   "reduce",
 ])
   $(f).addEventListener("input", (e) => {
     if (!e.target.validity.valid) return;
-    mutate(
-      (s) =>
-        (s[f] =
-          e.target.type === "checkbox" ? e.target.checked : e.target.value),
-    );
-    if (["physio", "reduce", "skipped"].includes(f)) render();
+    mutate((s) => {
+      const val =
+        e.target.type === "checkbox" ? e.target.checked : e.target.value;
+      if (f === "maintenance" && val) {
+        s.maintenance = true;
+        delete s.skipped;
+        if (!s.date) s.date = isoOf(plannedDate(ui.week, ui.day));
+      } else if (f === "skipped" && val) {
+        s.skipped = true;
+        delete s.maintenance;
+      } else {
+        s[f] = val;
+      }
+    });
+    if (["physio", "reduce", "skipped", "maintenance"].includes(f)) render();
   });
 
 // "Isınma tamam" kutusu: aktif haftanın tüm ısınma adımlarını birlikte işaretler/temizler.
@@ -2345,53 +2766,6 @@ $("import-file").onchange = async (e) => {
   }
 };
 
-function renderTimer() {
-  const left = ui.timerEnd
-    ? Math.max(0, Math.ceil((ui.timerEnd - Date.now()) / 1000))
-    : (ui.timerRemaining ?? ui.timerSeconds);
-  if (ui.timerEnd && left === 0) {
-    delete ui.timerEnd;
-    ui.timerRemaining = 0;
-    saveUI();
-    toast("Dinlenme süresi doldu. Hazır olduğunda devam et.");
-  }
-  $("timer-display").textContent =
-    `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
-  $("timer-toggle").innerHTML = icon(ui.timerEnd ? "pause" : "play");
-  $("timer-toggle").setAttribute(
-    "aria-label",
-    ui.timerEnd ? "Sayacı duraklat" : "Dinlenme sayacını başlat",
-  );
-  document
-    .querySelectorAll(".timer-choices [data-seconds]")
-    .forEach((b) =>
-      b.setAttribute(
-        "aria-pressed",
-        Number(b.dataset.seconds) === ui.timerSeconds,
-      ),
-    );
-}
-$("timer-toggle").onclick = () => {
-  if (ui.timerEnd) {
-    ui.timerRemaining = Math.max(
-      0,
-      Math.ceil((ui.timerEnd - Date.now()) / 1000),
-    );
-    delete ui.timerEnd;
-  } else
-    ui.timerEnd = Date.now() + (ui.timerRemaining || ui.timerSeconds) * 1000;
-  saveUI();
-  renderTimer();
-};
-$("timer-reset").onclick = () => {
-  delete ui.timerEnd;
-  ui.timerRemaining = ui.timerSeconds;
-  saveUI();
-  renderTimer();
-};
-const timerHandle = setInterval(renderTimer, 1000);
-timerHandle?.unref?.();
-
 $("print").onclick = () => {
   $("print-content").innerHTML =
     `<h1>Training Log · ACL &amp; Güray Aydın Hipertrofi Programı</h1>${$("program-days").innerHTML}<h2>Kayıtların</h2>`;
@@ -2427,7 +2801,7 @@ window.fitnessApp = {
     const ok = persist();
     render();
     if (label)
-      [...document.querySelectorAll("input")]
+      [...document.querySelectorAll("[data-field], input")]
         .find((i) => i.getAttribute("aria-label") === label)
         ?.focus({ preventScroll: true });
     return ok;
@@ -2461,7 +2835,6 @@ window.addEventListener("beforeunload", (e) => {
 $("demo-banner").hidden = !demo;
 document.body.classList.toggle("demo", demo);
 render();
-renderTimer();
 status(
   blocked ? "Kayıt okunamadı" : "Cihazda kayıtlı",
   blocked ? "error" : "local",

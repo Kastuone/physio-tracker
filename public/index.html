@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=10" />
+    <link rel="stylesheet" href="/studio.css?v=11" />
     <style>
       /* Stage 2+ Treadmill Running Protocol & Early Stage 3 Cards (Dark & Light Theme Compatible) */
       .running-card,
@@ -395,14 +395,24 @@
               <strong id="skip-date"></strong>
               <small id="skip-state"></small>
             </div>
-            <button
-              type="button"
-              id="skip-toggle"
-              class="skip-toggle"
-              aria-pressed="false"
-            >
-              Spora gitmedim
-            </button>
+            <div class="skip-bar-actions">
+              <button
+                type="button"
+                id="maintenance-toggle"
+                class="maintenance-toggle"
+                aria-pressed="false"
+              >
+                Sınav / Evde Bakım
+              </button>
+              <button
+                type="button"
+                id="skip-toggle"
+                class="skip-toggle"
+                aria-pressed="false"
+              >
+                Spora gitmedim
+              </button>
+            </div>
           </div>
           <div class="mobile-session">
             <span id="mobile-progress">0 / 33 set</span>
@@ -412,6 +422,28 @@
           </div>
           <div class="training-layout">
             <div class="training-main">
+              <!-- Exam Week / Home Insurance Mode Card (shown when toggled or ticked for the day) -->
+              <details
+                class="warmup-card maintenance-card"
+                id="exam-maintenance-card"
+                hidden
+              >
+                <summary class="warmup-summary">
+                  <div>
+                    <span class="warmup-tag" id="maint-tag"
+                      >SINAV HAFTASI · EVDE SİGORTA MODU (2 HAFTA)</span
+                    >
+                    <h2 id="maint-title">
+                      Sınav Haftası / Evde Bakım &amp; Aşil Sigortası
+                    </h2>
+                  </div>
+                  <span class="warmup-status" id="maint-status-badge"
+                    >0/4 adım</span
+                  >
+                </summary>
+                <div class="warmup-body" id="exam-maintenance-body"></div>
+              </details>
+
               <!-- Pre-Workout Neuromuscular Prep (15 dk on Weeks 1-6, 10 dk Bike + Reverse Walk on Week 7+) -->
               <details class="warmup-card" id="warmup-protocol-card">
                 <summary class="warmup-summary">
@@ -516,6 +548,12 @@
                   ><label class="checkline"
                     ><input
                       type="checkbox"
+                      id="maintenance"
+                      autocomplete="off"
+                    />Evde bakım modu (sınav haftası sigortası)</label
+                  ><label class="checkline"
+                    ><input
+                      type="checkbox"
                       id="skipped"
                       autocomplete="off"
                     />Spora gitmedim (bu günü atladım)</label
@@ -559,34 +597,6 @@
                     <strong id="rir-target">RIR 1-2</strong
                     ><span>yoğunluk</span>
                   </div>
-                </div>
-              </section>
-              <section class="timer-panel">
-                <div class="section-line">
-                  <h2>Set arası dinlenme</h2>
-                  <button
-                    class="icon-button"
-                    id="timer-reset"
-                    aria-label="Sayacı sıfırla"
-                  >
-                    <span data-icon="reset"></span>
-                  </button>
-                </div>
-                <div class="timer-line">
-                  <output id="timer-display" aria-label="Kalan dinlenme süresi"
-                    >01:30</output
-                  ><button
-                    id="timer-toggle"
-                    class="timer-play"
-                    aria-label="Dinlenme sayacını başlat"
-                  >
-                    <span data-icon="play"></span>
-                  </button>
-                </div>
-                <div class="timer-choices" aria-label="Dinlenme süresi">
-                  <button data-seconds="60">60 sn</button
-                  ><button data-seconds="90" aria-pressed="true">90 sn</button
-                  ><button data-seconds="120">120 sn</button>
                 </div>
               </section>
               <section class="prep-panel">
@@ -651,6 +661,10 @@
           <section
             id="lsi-clinical-card"
             class="adaptations lsi-clinical-section"
+          ></section>
+          <section
+            id="return-ramp-card"
+            class="adaptations return-ramp-section"
           ></section>
           <section class="adaptations start-date-panel">
             <h2>Takvim: Ameliyat (Post-Op) vs. Program Haftası</h2>
@@ -815,6 +829,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=10"></script>
+    <script type="module" src="/app.js?v=11"></script>
   </body>
 </html>

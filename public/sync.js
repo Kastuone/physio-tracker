@@ -1,4 +1,4 @@
-import { empty, normalize, merge, same } from "./sync-core.js?v=10";
+import { empty, normalize, merge, same } from "./sync-core.js?v=11";
 const $ = (id) => document.getElementById(id),
   app = window.fitnessApp,
   BASE = "fitness-cloud-base-v1";
@@ -82,6 +82,11 @@ function conflictDetails(result, local, remote, etag) {
     warmup: "Isınma",
     cooldown: "Seans sonu",
     skipped: "Spora gitmedim",
+    maintenance: "Evde Bakım Modu",
+    maint_wall_sit: "Evde Bakım: Wall Sit",
+    maint_chair_bridge: "Evde Bakım: Tek Bacak Köprü",
+    maint_calf_iso: "Evde Bakım: İzometrik Parmak Ucu",
+    maint_step_split: "Evde Bakım: Step-Down / Split Squat",
     startDate: "Program başlangıç tarihi",
     criteria: "Aşama Kriteri",
     lsiTests: "LSI Ön Test",

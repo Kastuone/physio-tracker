@@ -44,7 +44,7 @@ function app({ demo = false, stored = {}, quota = false } = {}) {
       throw new Error("QuotaExceededError");
     };
   w.eval(
-    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
+    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,SINGLE_LEG_FAST_FLOW_NOTE,EXAM_MAINTENANCE_PROTOCOL,RETURN_RAMP_NOTE,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
       src,
   );
   return {
@@ -211,7 +211,7 @@ test("add/remove set retains hidden values and restores them after reload", () =
   a.close();
 });
 
-test("clearing completed weight reopens set; negative values are never saved", () => {
+test("clearing completed weight reopens set; negative values in custom input are never saved", () => {
   const a = app();
   fill(a, input("leg_press_ecc-0", "kg"), "0");
   fill(a, input("leg_press_ecc-0", "reps"), "12");
@@ -221,6 +221,10 @@ test("clearing completed weight reopens set; negative values are never saved", (
     a.w.fitnessApp.getData().sessions["1-0"].entries["leg_press_ecc-0"].done,
     undefined,
   );
+  // Switch kg cell to custom input ("Özel...") and attempt invalid negative value
+  const sel = a.d.querySelector(input("leg_press_ecc-0", "kg"));
+  sel.value = "__custom__";
+  sel.dispatchEvent(new a.w.Event("change", { bubbles: true }));
   fill(a, input("leg_press_ecc-0", "kg"), "-10");
   assert.equal(
     a.w.fitnessApp.getData().sessions["1-0"].entries["leg_press_ecc-0"].kg,
@@ -555,5 +559,122 @@ test("LSI calculator computes Epley 1RM and Right/Left LSI percentage and persis
     a.d.querySelector('[data-lsi-result="uni_leg_extension"]').textContent,
     /%90\.0/,
   );
+  a.close();
+});
+
+test("all rest timer components and chips are completely removed", () => {
+  const a = app();
+  assert.equal(a.d.querySelector(".timer-panel"), null);
+  assert.equal(a.d.getElementById("timer-display"), null);
+  assert.equal(a.d.getElementById("timer-toggle"), null);
+  assert.equal(a.d.getElementById("timer-reset"), null);
+  assert.equal(a.d.querySelectorAll(".rest-chip, [data-seconds]").length, 0);
+  a.close();
+});
+
+test("exam maintenance mode records 'Evde Bakım' distinctly from 'skipped' and shows return ramp note", () => {
+  const a = app();
+  assert.equal(a.d.getElementById("exam-maintenance-card").hidden, true);
+  click(a, "#maintenance-toggle");
+  assert.equal(a.d.getElementById("exam-maintenance-card").hidden, false);
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].maintenance, true);
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].skipped, undefined);
+
+  // Tick Wall Sit & Isometric Calf Hold
+  tick(a, a.d.querySelector('[data-maint-item="maint_wall_sit"]'), true);
+  tick(a, a.d.querySelector('[data-maint-item="maint_calf_iso"]'), true);
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].maint_wall_sit, true);
+  assert.equal(a.w.fitnessApp.getData().sessions["1-0"].maint_calf_iso, true);
+  assert.match(
+    a.d.querySelector('[data-day="0"]').textContent,
+    /Evde Bakım/,
+  );
+  assert.match(
+    a.d.getElementById("hero-recent-timeline").textContent,
+    /Evde Bakım \(2\/4\)/,
+  );
+
+  // History shows Evde Bakım chip and does NOT mark as skipped
+  click(a, '[data-view="history"]');
+  const hist = a.d.getElementById("history-list").textContent;
+  assert.match(hist, /Evde Bakım · 2\/4 adım/);
+  assert.doesNotMatch(
+    a.d.querySelector(".history-day.is-maintenance").className,
+    /is-skipped/,
+  );
+
+  // Program view includes Return Ramp Week Note
+  click(a, '[data-view="program"]');
+  const rampText = a.d.getElementById("return-ramp-card").textContent;
+  assert.match(rampText, /%80–85'i ile 2–3 temiz idman/);
+  assert.match(rampText, /9\.0–9\.5 km\/s/);
+  a.close();
+});
+
+test("single-leg exercises show Fast-Flow note, dropdown selectors work with custom input and preserve unlisted legacy values", () => {
+  const stored = JSON.stringify({
+    version: 4,
+    weeks: {},
+    sessions: {
+      "9-0": {
+        date: "2026-12-19",
+        entries: {
+          // Legacy unlisted values (e.g. 117.5 kg, 23 reps, 5 RIR) must be preserved as selected options
+          "uni_leg_press-0": { kg: "117.5", reps: "23", rir: "5", done: true },
+        },
+      },
+    },
+  });
+  const a = app({
+    stored: {
+      [KEY]: stored,
+      [UIKEY]: JSON.stringify({ week: 9, day: 0, view: "training" }),
+    },
+  });
+
+  // Single-leg Fast-Flow note visible on uni_leg_press & uni_leg_extension
+  for (const id of ["uni_leg_press", "bulgarian_split_squat", "uni_leg_extension"]) {
+    assert.match(
+      a.d.getElementById("exercise-" + id).textContent,
+      /HIZLI AKIŞ.*Sağ bacak bitince dinlenmeden direkt sola geç/,
+    );
+  }
+
+  // Legacy unlisted values remain selected in <select> controls
+  const kgSel = a.d.querySelector(input("uni_leg_press-0", "kg"));
+  const repSel = a.d.querySelector(input("uni_leg_press-0", "reps"));
+  const rirSel = a.d.querySelector(input("uni_leg_press-0", "rir"));
+  assert.equal(kgSel.tagName, "SELECT");
+  assert.equal(kgSel.value, "117.5");
+  assert.equal(repSel.value, "23");
+  assert.equal(rirSel.value, "5");
+
+  // Select RIR "0" -> saves "0", label is "0 (Tükeniş)"
+  const rir1 = a.d.querySelector(input("uni_leg_press-1", "rir"));
+  assert.match(rir1.textContent, /0 \(Tükeniş\)/);
+  rir1.value = "0";
+  rir1.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+  assert.equal(
+    a.w.fitnessApp.getData().sessions["9-0"].entries["uni_leg_press-1"].rir,
+    "0",
+  );
+
+  // Switch kg cell on set 2 to "Özel..." -> becomes <input> and saves custom weight "13.75"
+  const kg1 = a.d.querySelector(input("uni_leg_press-1", "kg"));
+  kg1.value = "__custom__";
+  kg1.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+  const customInp = a.d.querySelector(input("uni_leg_press-1", "kg"));
+  assert.equal(customInp.tagName, "INPUT");
+  fill(a, input("uni_leg_press-1", "kg"), "13.75");
+  assert.equal(
+    a.w.fitnessApp.getData().sessions["9-0"].entries["uni_leg_press-1"].kg,
+    "13.75",
+  );
+
+  // Switch to Saturday -> drop_land dropdown offers 15..50 cm options
+  click(a, '[data-day="2"]');
+  const dropSel = a.d.querySelector(input("drop_land-0", "kg"));
+  assert.equal(dropSel.tagName, "SELECT");
+  assert.match(dropSel.textContent, /15 cm.*50 cm/);
   a.close();
 });

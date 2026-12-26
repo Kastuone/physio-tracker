@@ -142,6 +142,9 @@ test("Faz 3A run levels, default run_lvl_5 toggle, outdoor drill flags, drop_lan
   local.sessions["9-0"] = {
     runLevel: "3a_speed",
     field_3a_fig8_shuffle: true,
+    maintenance: true,
+    maint_wall_sit: true,
+    maint_calf_iso: true,
     entries: {
       "drop_land-0": { kg: "30", reps: "8", done: true },
     },
@@ -154,6 +157,9 @@ test("Faz 3A run levels, default run_lvl_5 toggle, outdoor drill flags, drop_lan
   assert.equal(result.data.criteria.run_lvl_5, undefined);
   assert.equal(result.data.sessions["9-0"].runLevel, "3a_speed");
   assert.equal(result.data.sessions["9-0"].field_3a_fig8_shuffle, true);
+  assert.equal(result.data.sessions["9-0"].maintenance, true);
+  assert.equal(result.data.sessions["9-0"].maint_wall_sit, true);
+  assert.equal(result.data.sessions["9-0"].maint_calf_iso, true);
   assert.equal(result.data.sessions["9-0"].entries["drop_land-0"].kg, "30");
   assert.equal(result.data.lsiTests.uni_leg_press.rKg, "60");
 });
