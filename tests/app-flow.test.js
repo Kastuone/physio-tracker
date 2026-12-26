@@ -44,7 +44,7 @@ function app({ demo = false, stored = {}, quota = false } = {}) {
       throw new Error("QuotaExceededError");
     };
   w.eval(
-    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,SINGLE_LEG_FAST_FLOW_NOTE,EXAM_MAINTENANCE_PROTOCOL,RETURN_RAMP_NOTE,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
+    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,ISO_6M_TARGET_DATE,RTS_TARGET_WEEKS,PR_TRACKED_EXERCISES,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,SINGLE_LEG_FAST_FLOW_NOTE,EXAM_MAINTENANCE_PROTOCOL,RETURN_RAMP_NOTE,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
       src,
   );
   return {
@@ -129,7 +129,14 @@ test("dashboard completion and volume use workout records, not preview defaults 
   });
   let a = app({ stored: { "fitness-ui-v2": uiState } });
   assert.equal(a.d.querySelectorAll(".hero-prog-item.is-done").length, 0);
-  assert.match(a.d.getElementById("hero-sparkline").textContent, /henüz/);
+  assert.equal(a.d.getElementById("hero-weekly-duration"), null);
+  assert.ok(a.d.getElementById("hero-ring-value"));
+  assert.ok(a.d.getElementById("hero-ring-phase"));
+  assert.ok(a.d.getElementById("hero-ring-rts"));
+  assert.match(
+    a.d.getElementById("hero-roadmap-countdown").textContent,
+    /6\. Ay İzokinetik.*Mart 2027 Sahaya Dönüş/s,
+  );
   a.close();
 
   a = app();
@@ -671,10 +678,104 @@ test("single-leg exercises show Fast-Flow note, dropdown selectors work with cus
     "13.75",
   );
 
-  // Switch to Saturday -> drop_land dropdown offers 15..50 cm options
+  // Switch to Saturday -> drop_land dropdown offers 15..40 cm options and passive Teknik tag for RIR
   click(a, '[data-day="2"]');
   const dropSel = a.d.querySelector(input("drop_land-0", "kg"));
   assert.equal(dropSel.tagName, "SELECT");
-  assert.match(dropSel.textContent, /15 cm.*50 cm/);
+  assert.match(dropSel.textContent, /15 cm.*40 cm/);
+  assert.equal(a.d.querySelector(input("drop_land-0", "rir")), null);
+  assert.match(
+    a.d.getElementById("exercise-drop_land").textContent,
+    /Teknik/,
+  );
+  a.close();
+});
+
+test("compact 3-card hero: 3 concentric rings, day chips, Son Kayıt + Ramp %85 + Evde Bakım switch, and tabbed Hacim/Bacak PR/LSI", () => {
+  const stored = JSON.stringify({
+    version: 4,
+    weeks: {},
+    criteria: { run_lvl_5: true },
+    lsiTests: {
+      uni_leg_extension: { rKg: "36", rReps: "10", lKg: "40", lReps: "10" },
+      uni_leg_curl: { rKg: "27", rReps: "10", lKg: "30", lReps: "10" },
+    },
+    sessions: {
+      "8-0": {
+        date: "2026-12-08",
+        entries: {
+          "uni_leg_press-0": { kg: "50", reps: "8", rir: "2", done: true },
+          "uni_leg_extension-0": { kg: "27", reps: "10", rir: "1", done: true },
+        },
+      },
+      "8-1": {
+        date: "2026-12-10",
+        entries: {
+          "db_rdl-0": { kg: "60", reps: "8", rir: "2", done: true },
+          "uni_leg_curl-0": { kg: "25", reps: "10", rir: "1", done: true },
+        },
+      },
+    },
+  });
+  const a = app({
+    stored: {
+      [KEY]: stored,
+      [UIKEY]: JSON.stringify({ week: 9, day: 0, view: "training" }),
+    },
+  });
+
+  // Left card: 3 rings, day chips (Sal, Per, Cmt), no Süre takibi
+  assert.equal(a.d.getElementById("hero-weekly-duration"), null);
+  assert.match(a.d.getElementById("hero-day-chips").textContent, /Sal.*Per.*Cmt/);
+  assert.match(a.d.getElementById("hero-ring-legend").textContent, /Faz 3A/);
+
+  // Middle card: automatic Son Kayıt shows 50 kg × 8 for uni_leg_press & 27 kg × 10 for uni_leg_extension
+  const progText = a.d.getElementById("hero-program-list").textContent;
+  assert.match(progText, /Son: 50 kg × 8/);
+  assert.match(progText, /Son: 27 kg × 10/);
+
+  // Smart weight dropdown centered on prior 50 kg -> includes 40..60 (NOT 100 kg bloat)
+  const pressKg = a.d.querySelector(input("uni_leg_press-0", "kg"));
+  const pressOpts = [...pressKg.options].map((o) => o.value);
+  assert.ok(pressOpts.includes("50") && pressOpts.includes("47.5") && pressOpts.includes("52.5"));
+  assert.equal(pressOpts.includes("100"), false);
+
+  // Smart rep dropdown for Faz 3A uni_leg_press (6-8 reps) -> 5..10 ONLY, never 25/30/60
+  const pressReps = a.d.querySelector(input("uni_leg_press-0", "reps"));
+  const repOpts = [...pressReps.options].map((o) => o.value);
+  assert.deepEqual(repOpts, ["", "5", "6", "7", "8", "9", "10", "__custom__"]);
+
+  // Switch middle card to Rampa (%85) -> 50 kg -> 42.5 kg shown in hero AND included in dropdown
+  click(a, '[data-hero-mode="ramp"]');
+  assert.match(
+    a.d.getElementById("hero-program-list").textContent,
+    /50 kg → 42\.5 kg/,
+  );
+  assert.match(
+    a.d.querySelector(input("uni_leg_press-0", "kg")).textContent,
+    /42\.5 \(Rampa %85\)/,
+  );
+
+  // Switch middle card to Evde Bakım -> shows 4 maintenance exercises & syncs session.maintenance
+  click(a, '[data-hero-mode="maintenance"]');
+  assert.equal(a.w.fitnessApp.getData().sessions["9-0"].maintenance, true);
+  assert.match(
+    a.d.getElementById("hero-program-list").textContent,
+    /Wall Sit/,
+  );
+  assert.match(a.d.getElementById("hero-day-chips").textContent, /Evde/);
+
+  // Right card: 3 recent rows max + "Tümünü gör →" + Bacak PR & LSI tabs
+  assert.ok(a.d.querySelectorAll("#hero-recent-timeline .hero-day-row").length <= 3);
+  click(a, '[data-perf-tab="pr"]');
+  const prText = a.d.getElementById("hero-perf-chart").textContent;
+  assert.match(prText, /RDL.*60 kg × 8/s);
+  assert.match(prText, /Tek Bacak Leg Ext\..*27 kg × 10/s);
+  assert.match(prText, /Unilateral Leg Curl.*25 kg × 10/s);
+
+  click(a, '[data-perf-tab="lsi"]');
+  const lsiText = a.d.getElementById("hero-perf-chart").textContent;
+  assert.match(lsiText, /Kuadriseps LSI.*%90\.0/s);
+  assert.match(lsiText, /Hamstring LSI.*%90\.0/s);
   a.close();
 });

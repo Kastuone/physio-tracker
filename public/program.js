@@ -9,9 +9,26 @@
 
 export const SURGERY_DATE = "2026-07-30";
 export const DEFAULT_PROGRAM_START = "2026-10-19";
+export const ISO_6M_TARGET_DATE = "2027-01-30"; // 6. Ay İzokinetik Test hedefi (Ocak Sonu 2027)
+export const RTS_TARGET_WEEKS = 32; // Mart 2027 Sahaya Dönüş (Post-Op 8. Ay / 32. Hafta)
 export const STAGE2_UPGRADE_WEEK = 7; // Program Week 7 = Post-Op Week 18 (30 Kas – 6 Ara 2026)
 export const STAGE3A_START_WEEK = 9; // Program Week 9 = Post-Op Week 20 (14–20 Ara 2026, 17 Ara = Post-Op 20. hf)
 export const STAGE3B_START_WEEK = 15; // Program Week 15 = Post-Op Week 26 (Ocak Sonu 2027 · 6. Ay İzokinetik Eşiği)
+
+export const PR_TRACKED_EXERCISES = [
+  { id: "db_rdl", label: "RDL", fallbacks: [] },
+  {
+    id: "barbell_box_squat",
+    label: "Barbell Box Squat",
+    fallbacks: ["goblet_box_squat"],
+  },
+  { id: "uni_leg_extension", label: "Tek Bacak Leg Ext.", fallbacks: [] },
+  {
+    id: "uni_leg_curl",
+    label: "Unilateral Leg Curl",
+    fallbacks: ["leg_curl_21"],
+  },
+];
 
 // Stage 1 Warm-Up (Weeks 1–6 · Post-Op 11–16)
 export const WARMUP_PROTOCOL = {
@@ -545,6 +562,9 @@ export const EXERCISES = {
     category: "acl",
     rir: "RIR 2",
     tempo: "3 sn İniş - 1 sn Çıkış",
+    loadUnit: "cm",
+    loadLabel: "KUTU",
+    bodyweight: true,
     perLeg: true,
     fastFlow: true,
     alt: [
@@ -552,7 +572,7 @@ export const EXERCISES = {
       "3. Aşama: Single-Leg Hurdle Hop & Deceleration",
       "Bu hareketi çıkar",
     ],
-    note: "Step tahtası üzerinde sağ ayakla durulur; sol topuk yere hafifçe değene kadar 3 saniyede inilir ve tekrar kalkılır. Sahadaki ani duruş (deceleration) mekaniğinin temelidir.",
+    note: "Step tahtası üzerinde sağ ayakla durulur; sol topuk yere hafifçe değene kadar 3 saniyede inilir ve tekrar kalkılır. Sahadaki ani duruş (deceleration) mekaniğinin temelidir. Kutu (cm) alanına basamak yüksekliğini seç.",
   },
   single_calf_raise: {
     name: "Single-Leg Calf Raise (Ağırlıklı / Destekli)",
@@ -697,8 +717,10 @@ export const EXERCISES = {
     tempo: "30 sn Tutuş",
     rest: "45",
     unitLabel: "sn",
+    noRir: true,
+    bodyweight: true,
     alt: ["BOSU / Gözler Yarı Kapalı Tek Ayak Denge + Side Plank"],
-    note: "Sağ ayak üzerinde 30 saniye sabit denge (gözler açık, kollar göğüste bağlı) + hemen ardından her iki taraf için 30 saniye Side Plank. Tekrar alanına tutuş süresini (ör. 30 sn) gir.",
+    note: "Sağ ayak üzerinde 30 saniye sabit denge (gözler açık, kollar göğüste bağlı) + hemen ardından her iki taraf için 30 saniye Side Plank. Süre alanına tutuş süresini (ör. 30 sn) seç.",
   },
   flat_chest_press: {
     name: "Flat Machine Chest Press / Dumbbell Press",
@@ -858,6 +880,7 @@ export const EXERCISES = {
     loadUnit: "cm",
     loadLabel: "KUTU",
     bodyweight: true,
+    noRir: true,
     alt: [
       "Alçak Kutu (15–30 cm) Çift Bacak Drop Land",
       "Çift Bacak Snap-Down (0 cm · Yerden)",
@@ -877,6 +900,8 @@ export const EXERCISES = {
     tempo: "10×5 sn + 30 sn",
     rest: "45",
     unitLabel: "sn",
+    noRir: true,
+    bodyweight: true,
     legacyId: "balance_side_plank",
     alt: [
       "Tek Ayak Denge (30 sn) + Side Plank (30 sn)",

@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=11" />
+    <link rel="stylesheet" href="/studio.css?v=12" />
     <style>
       /* Stage 2+ Treadmill Running Protocol & Early Stage 3 Cards (Dark & Light Theme Compatible) */
       .running-card,
@@ -238,62 +238,102 @@
           <article class="hero-card hero-card-summary">
             <header class="hero-card-head">
               <h2>HAFTALIK ÖZET</h2>
+              <div
+                id="hero-day-chips"
+                class="hero-day-chips"
+                aria-label="Haftalık gün durumu"
+              ></div>
             </header>
-            <div class="hero-ring-wrap">
-              <svg viewBox="0 0 160 160" aria-hidden="true">
-                <defs>
-                  <linearGradient
-                    id="heroRingGrad"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stop-color="#ff3358" />
-                    <stop offset="100%" stop-color="#e11d48" />
-                  </linearGradient>
-                </defs>
-                <circle class="hero-ring-track" cx="80" cy="80" r="56" />
-                <circle
-                  id="hero-ring-value"
-                  class="hero-ring-value"
-                  cx="80"
-                  cy="80"
-                  r="56"
-                />
-              </svg>
-              <div class="hero-ring-center">
-                <strong id="hero-weekly-pct">0%</strong>
-                <span>Tamamlandı</span>
+            <div class="hero-rings-row">
+              <div class="hero-ring-wrap">
+                <svg viewBox="0 0 160 160" aria-hidden="true">
+                  <defs>
+                    <linearGradient
+                      id="heroRingGrad"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stop-color="#ff3358" />
+                      <stop offset="100%" stop-color="#e11d48" />
+                    </linearGradient>
+                    <linearGradient
+                      id="heroRingPhaseGrad"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stop-color="#fbbf24" />
+                      <stop offset="100%" stop-color="#f59e0b" />
+                    </linearGradient>
+                    <linearGradient
+                      id="heroRingRtsGrad"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stop-color="#34d399" />
+                      <stop offset="100%" stop-color="#10b981" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Outer: Weekly Set % -->
+                  <circle class="hero-ring-track" cx="80" cy="80" r="66" />
+                  <circle
+                    id="hero-ring-value"
+                    class="hero-ring-value"
+                    cx="80"
+                    cy="80"
+                    r="66"
+                  />
+                  <!-- Middle: Active Stage / Faz 3A % -->
+                  <circle class="hero-ring-track" cx="80" cy="80" r="51" />
+                  <circle
+                    id="hero-ring-phase"
+                    class="hero-ring-value is-phase"
+                    cx="80"
+                    cy="80"
+                    r="51"
+                  />
+                  <!-- Inner: March 2027 Return to Play (Post-Op / 32) -->
+                  <circle class="hero-ring-track" cx="80" cy="80" r="36" />
+                  <circle
+                    id="hero-ring-rts"
+                    class="hero-ring-value is-rts"
+                    cx="80"
+                    cy="80"
+                    r="36"
+                  />
+                </svg>
+                <div class="hero-ring-center">
+                  <strong id="hero-weekly-pct">0%</strong>
+                  <span>Set</span>
+                </div>
               </div>
+              <div id="hero-ring-legend" class="hero-ring-legend"></div>
             </div>
-            <div class="hero-metrics">
+            <div class="hero-metrics hero-metrics-compact">
               <div class="hero-metric-row">
                 <span class="hero-metric-label">
                   <span data-icon="bag"></span>
-                  <span>Toplam Hacim:</span>
+                  <span>Hacim:</span>
                 </span>
                 <strong id="hero-weekly-volume">0 kg</strong>
               </div>
               <div class="hero-metric-row">
                 <span class="hero-metric-label">
                   <span data-icon="checkCircle"></span>
-                  <span>Tamamlanan:</span>
+                  <span>Set:</span>
                 </span>
                 <strong id="hero-weekly-done">0/— set</strong>
               </div>
-              <div class="hero-metric-row">
-                <span class="hero-metric-label">
-                  <span data-icon="clock"></span>
-                  <span>Süre takibi:</span>
-                </span>
-                <strong id="hero-weekly-duration">—</strong>
-              </div>
             </div>
-            <div class="hero-spark-section">
-              <span class="hero-spark-label">Aktif Süreç</span>
-              <div id="hero-sparkline" class="hero-sparkline"></div>
-            </div>
+            <div
+              id="hero-roadmap-countdown"
+              class="hero-roadmap-countdown"
+            ></div>
           </article>
 
           <!-- Card 2: BUGÜNKÜ PROGRAM -->
@@ -302,20 +342,87 @@
               <h2 id="hero-program-title">BUGÜNKÜ PROGRAM (GÜN A: SALI)</h2>
               <div class="hero-program-cols" aria-hidden="true">
                 <span>RIR</span>
-                <span>Badge</span>
+                <span>Son Kayıt</span>
               </div>
             </header>
             <div id="hero-program-list" class="hero-program-list"></div>
+            <div
+              class="hero-mode-switch"
+              id="hero-mode-switch"
+              role="group"
+              aria-label="Antrenman modu"
+            >
+              <button
+                type="button"
+                data-hero-mode="normal"
+                aria-pressed="true"
+              >
+                Normal (%100)
+              </button>
+              <button
+                type="button"
+                data-hero-mode="ramp"
+                aria-pressed="false"
+              >
+                Rampa (%85)
+              </button>
+              <button
+                type="button"
+                data-hero-mode="maintenance"
+                aria-pressed="false"
+              >
+                Evde Bakım
+              </button>
+            </div>
           </article>
 
           <!-- Card 3: PERFORMANS VE GELİŞİM -->
           <article class="hero-card hero-card-performance">
-            <header class="hero-card-head">
+            <header class="hero-card-head hero-perf-head">
               <h2>PERFORMANS VE GELİŞİM</h2>
+              <div
+                class="hero-perf-tabs"
+                role="tablist"
+                aria-label="Performans görünümü"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-perf-tab="volume"
+                  aria-selected="true"
+                >
+                  Hacim
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-perf-tab="pr"
+                  aria-selected="false"
+                >
+                  Bacak PR
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-perf-tab="lsi"
+                  aria-selected="false"
+                >
+                  LSI
+                </button>
+              </div>
             </header>
             <div id="hero-perf-chart" class="hero-perf-chart"></div>
             <div class="hero-recent-section">
-              <h3>Son Antrenmanlar</h3>
+              <div class="hero-recent-head">
+                <h3>Son Antrenmanlar</h3>
+                <button
+                  type="button"
+                  class="hero-see-all"
+                  data-view="history"
+                >
+                  Tümünü gör →
+                </button>
+              </div>
               <div
                 id="hero-recent-timeline"
                 class="hero-recent-timeline hero-day-list"
@@ -829,6 +936,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=11"></script>
+    <script type="module" src="/app.js?v=12"></script>
   </body>
 </html>

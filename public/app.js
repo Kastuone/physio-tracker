@@ -5,13 +5,16 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=11";
+} from "./sync-core.js?v=12";
 import {
   DAYS,
   EXERCISES,
   STAGES,
   WARMUP_PROTOCOL,
   SURGERY_DATE,
+  ISO_6M_TARGET_DATE,
+  RTS_TARGET_WEEKS,
+  PR_TRACKED_EXERCISES,
   STAGE2_UPGRADE_WEEK,
   STAGE3A_START_WEEK,
   STAGE3B_START_WEEK,
@@ -35,9 +38,9 @@ import {
   postOpWeekForDate,
   programWeekForDate,
   prescription,
-} from "./program.js?v=11";
-import { icon } from "./icons.js?v=11";
-import { getExerciseVisual } from "./exercise-visuals.js?v=11";
+} from "./program.js?v=12";
+import { icon } from "./icons.js?v=12";
+import { getExerciseVisual } from "./exercise-visuals.js?v=12";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -85,93 +88,40 @@ let data = empty(),
     view: "training",
     open: ["leg_press_ecc"],
     theme: "dark",
+    workoutMode: "normal",
+    perfTab: "volume",
   },
   toastTimeout;
 
 const CUSTOM_SENTINEL = "__custom__";
-const WEIGHT_PRESETS = [
-  "0",
-  "2.5",
-  "5",
-  "6",
-  "7",
-  "7.5",
-  "8",
-  "9",
-  "10",
-  "12",
-  "12.5",
-  "14",
-  "15",
-  "16",
-  "17",
-  "17.5",
-  "18",
-  "20",
-  "22.5",
-  "25",
-  "27.5",
-  "30",
-  "32.5",
-  "35",
-  "37.5",
-  "40",
-  "42.5",
-  "45",
-  "47.5",
-  "50",
-  "52.5",
-  "55",
-  "57.5",
-  "60",
-  "62.5",
-  "65",
-  "67.5",
-  "70",
-  "72.5",
-  "75",
-  "77.5",
-  "80",
-  "82.5",
-  "85",
-  "87.5",
-  "90",
-  "92.5",
-  "95",
-  "97.5",
-  "100",
-];
-const BOX_CM_PRESETS = ["0", "15", "20", "25", "30", "35", "40", "45", "50"];
-const REP_PRESETS = [
-  ...Array.from({ length: 20 }, (_, i) => String(i + 1)),
-  "25",
-  "30",
-  "35",
-  "40",
-  "45",
-  "60",
-];
-const DURATION_PRESETS = [
-  "10",
-  "15",
-  "20",
-  "25",
-  "30",
-  "35",
-  "40",
-  "45",
-  "50",
-  "60",
-  "75",
-  "90",
-];
-const RIR_PRESETS = [
-  { value: "0", label: "0 (Tükeniş)" },
-  { value: "1", label: "1" },
-  { value: "2", label: "2" },
-  { value: "3", label: "3" },
-  { value: "4", label: "4" },
-];
+const BOX_CM_PRESETS = ["15", "20", "25", "30", "35", "40"];
+const BODYWEIGHT_LOAD_PRESETS = ["0", "5", "10"];
+const HEAVY_BARBELL_IDS = new Set([
+  "barbell_box_squat",
+  "db_rdl",
+  "uni_leg_press",
+]);
+const STAGE1_LOWER_IDS = new Set([
+  "leg_press_ecc",
+  "iso_leg_press",
+  "goblet_box_squat",
+]);
+const SMALL_DB_ISO_IDS = new Set([
+  "bulgarian_split_squat",
+  "step_up",
+  "single_calf_raise",
+  "nordic_curl",
+  "seated_lat_raise",
+  "cable_lat_raise",
+  "arm_superset",
+  "lateral",
+  "hammer",
+]);
+const BODYWEIGHT_LOAD_IDS = new Set([
+  "balance_side_plank",
+  "ball_squeeze_plank",
+  "chair_bridge",
+]);
 const customCells = new Set();
 
 function demoData() {
@@ -237,6 +187,12 @@ try {
         ? u.open.filter((id) => Object.hasOwn(EXERCISES, id))
         : ui.open,
       theme: ["dark", "light"].includes(u.theme) ? u.theme : "dark",
+      workoutMode: ["normal", "ramp"].includes(u.workoutMode)
+        ? u.workoutMode
+        : "normal",
+      perfTab: ["volume", "pr", "lsi"].includes(u.perfTab)
+        ? u.perfTab
+        : "volume",
     };
     if (!ui.open.length) ui.open = [getDayRows(ui.week, ui.day)[0][0]];
   }
@@ -556,123 +512,424 @@ const sourceLabel = (item) =>
     ? `Önceki blok · ${item.week}. hf`
     : `${item.week}. hafta · ${item.code}`;
 
+function formatNumClean(n) {
+  return String(Number(Number(n).toFixed(2)));
+}
+function calcRampWeight(kg) {
+  const num = Number(kg);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const raw = num * 0.85;
+  const rounded =
+    raw >= 20 ? Math.round(raw / 2.5) * 2.5 : Math.max(1, Math.round(raw));
+  return formatNumClean(rounded);
+}
+function latestWorkingSetFor(id) {
+  const match = prior(id);
+  if (!match?.entries?.length) return null;
+  let best = null;
+  for (const [ek, e] of match.entries) {
+    const loadStr = entryLoad(e);
+    const loadNum = Number(loadStr);
+    const sn = setNumber(ek);
+    if (
+      !best ||
+      (Number.isFinite(loadNum) && loadNum > best.loadNum) ||
+      (loadNum === best.loadNum && sn > best.sn)
+    ) {
+      best = {
+        load: loadStr,
+        loadNum: Number.isFinite(loadNum) ? loadNum : -1,
+        reps: e.reps ?? e.seconds ?? "",
+        sn,
+        key: match.key,
+      };
+    }
+  }
+  return best;
+}
+function computeLowerBodyPRs() {
+  return PR_TRACKED_EXERCISES.map((item) => {
+    const lookupIds = [item.id, ...(item.fallbacks || [])];
+    let best = null;
+    for (const [k, s] of Object.entries(data.sessions || {})) {
+      for (const [ek, e] of recorded(s)) {
+        if (!e?.done) continue;
+        const exId = ek.replace(/-\d+$/, "");
+        if (!lookupIds.includes(exId)) continue;
+        const kg = Number(e.kg);
+        const reps = Number(e.reps || 0);
+        if (!Number.isFinite(kg) || kg <= 0) continue;
+        if (
+          !best ||
+          kg > best.kg ||
+          (kg === best.kg && reps > best.reps)
+        ) {
+          const sd = sessionDate(k, s);
+          best = {
+            kg,
+            kgStr: formatNumClean(kg),
+            reps: e.reps || "—",
+            dateStr: sd.date ? fmtShort(sd.date) : k.startsWith("H") ? "Arşiv" : `${k.split("-")[0]}. hf`,
+          };
+        }
+      }
+    }
+    return { ...item, best };
+  });
+}
+function daysUntilIsoDate(isoStr) {
+  const now = new Date();
+  const todayNoon = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    12,
+    0,
+    0,
+  );
+  const target = dateOf(isoStr);
+  return Math.ceil((target - todayNoon) / 86400000);
+}
+
 function renderHeroDashboard() {
   if (!$("hero-showcase")) return;
   const day = DAYS[ui.day],
     s = session(),
-    rows = activeRows();
+    rows = activeRows(),
+    inMaint = isMaintenanceSession(s),
+    inRamp = !inMaint && ui.workoutMode === "ramp",
+    activeMode = inMaint ? "maintenance" : inRamp ? "ramp" : "normal";
 
-  $("hero-program-title").textContent =
-    `BUGÜNKÜ PROGRAM (${day.code}: ${day.day.toLocaleUpperCase("tr")})`;
+  // --- Card 2: BUGÜNKÜ PROGRAM + Son Kayıt + Mod Anahtarı ---
+  $("hero-program-title").textContent = inMaint
+    ? `EVDE BAKIM MODU (${day.day.toLocaleUpperCase("tr")})`
+    : `BUGÜNKÜ PROGRAM (${day.code}: ${day.day.toLocaleUpperCase("tr")})`;
 
-  const rowStates = rows.map((r) => {
-    const doneCount = Array.from(
-      { length: r.count },
-      (_, n) => s.entries?.[`${r.id}-${n}`],
-    ).filter((entry) => entry?.done).length;
-    return r.count > 0 && doneCount >= r.count;
-  });
-  const firstIncompleteIdx = rowStates.findIndex((done) => !done);
+  const modeBtns = document.querySelectorAll("#hero-mode-switch [data-hero-mode]");
+  modeBtns.forEach((btn) =>
+    btn.setAttribute("aria-pressed", String(btn.dataset.heroMode === activeMode)),
+  );
 
-  $("hero-program-list").innerHTML = rows
-    .slice(0, 4)
-    .map((r, idx) => {
-      const ex = EXERCISES[r.id],
-        isDone = rowStates[idx],
-        isNext = !isDone && idx === firstIncompleteIdx,
-        unit = ex.unitLabel === "sn" ? "Sn" : "Tekrar",
-        repDesc =
-          r.lo === r.hi
-            ? `${r.count} Set x ${r.hi} ${unit}`
-            : `${r.count} Set x ${r.lo}-${r.hi} ${unit}`,
-        badgeHtml = isDone
-          ? `<span class="hero-prog-badge is-done">${icon("check")} Tamamlandı</span>`
-          : isNext
-            ? `<span class="hero-prog-badge is-next">Sıradaki</span>`
-            : "";
-      return `
-        <div class="hero-prog-item ${isDone ? "is-done" : ""}" data-hero-jump="${r.id}" role="button" tabindex="0" aria-label="${esc(ex.short)} hareketine git">
-          <span class="hero-prog-check" aria-hidden="true">${isDone ? icon("check") : ""}</span>
-          <div class="hero-prog-info">
-            <strong>${idx + 1}. ${esc(ex.short)} (${r.count}x${r.hi})</strong>
-            <small>${esc(repDesc)}</small>
-          </div>
-          <div class="hero-prog-rpe">${esc(r.rir || "—")}</div>
-          <div class="hero-prog-badge-wrap">${badgeHtml}</div>
-        </div>`;
-    })
-    .join("");
+  if (inMaint) {
+    $("hero-program-list").innerHTML = EXAM_MAINTENANCE_PROTOCOL.items
+      .slice(0, 4)
+      .map((it, idx) => {
+        const isDone = !!s[it.id];
+        return `
+          <div class="hero-prog-item is-maint-row ${isDone ? "is-done" : ""}" data-hero-jump-maint="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} evde bakım adımına git">
+            <span class="hero-prog-check" aria-hidden="true">${isDone ? icon("check") : ""}</span>
+            <div class="hero-prog-info">
+              <strong>${idx + 1}. ${esc(it.name)}</strong>
+              <small>${esc(it.prescription)}</small>
+            </div>
+            <div class="hero-prog-rpe">Evde</div>
+            <div class="hero-prog-last">
+              <span class="hero-last-pill ${isDone ? "is-done" : ""}">${isDone ? "Tamamlandı ✓" : "Bekliyor"}</span>
+            </div>
+          </div>`;
+      })
+      .join("");
+  } else {
+    const rowStates = rows.map((r) => {
+      const doneCount = Array.from(
+        { length: r.count },
+        (_, n) => s.entries?.[`${r.id}-${n}`],
+      ).filter((entry) => entry?.done).length;
+      return r.count > 0 && doneCount >= r.count;
+    });
 
+    $("hero-program-list").innerHTML = rows
+      .slice(0, 4)
+      .map((r, idx) => {
+        const ex = EXERCISES[r.id],
+          lm = loadMeta(r.id),
+          isDone = rowStates[idx],
+          unit = ex.unitLabel === "sn" ? "Sn" : "Tekrar",
+          repDesc =
+            r.lo === r.hi
+              ? `${r.count} Set × ${r.hi} ${unit}`
+              : `${r.count} Set × ${r.lo}-${r.hi} ${unit}`,
+          last = latestWorkingSetFor(r.id);
+
+        let lastHtml = `<span class="hero-last-empty">İlk kayıt</span>`;
+        if (last) {
+          if (lm.unit === "cm") {
+            const lbl =
+              last.load === "0" || !last.load
+                ? "Vücut Ağ."
+                : `${last.load} cm`;
+            lastHtml = `<span class="hero-last-val">Son: ${esc(lbl)} × ${esc(last.reps)}</span>`;
+          } else if (ex.unitLabel === "sn") {
+            const lbl =
+              last.load && last.load !== "0" ? `${last.load} kg` : "BW";
+            lastHtml = `<span class="hero-last-val">Son: ${esc(lbl)} × ${esc(last.reps)} sn</span>`;
+          } else if (inRamp && last.loadNum > 0) {
+            const rampKg = calcRampWeight(last.loadNum);
+            lastHtml = `<span class="hero-last-ramp">${esc(last.load)} kg → <b>${esc(rampKg)} kg</b></span>`;
+          } else {
+            lastHtml = `<span class="hero-last-val">Son: ${esc(last.load)} kg × ${esc(last.reps)}</span>`;
+          }
+        }
+
+        return `
+          <div class="hero-prog-item ${isDone ? "is-done" : ""}" data-hero-jump="${r.id}" role="button" tabindex="0" aria-label="${esc(ex.short)} hareketine git">
+            <span class="hero-prog-check" aria-hidden="true">${isDone ? icon("check") : ""}</span>
+            <div class="hero-prog-info">
+              <strong>${idx + 1}. ${esc(ex.short)} (${r.count}×${r.hi})</strong>
+              <small>${esc(repDesc)}</small>
+            </div>
+            <div class="hero-prog-rpe">${esc(ex.noRir ? "Teknik" : r.rir || "—")}</div>
+            <div class="hero-prog-last">${lastHtml}</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // --- Card 1: HAFTALIK ÖZET — 3 Concentric Rings + Day Chips + Roadmap Countdown ---
   let weekDoneSets = 0,
     weekTotalSets = 0,
-    weekVolume = 0;
+    weekVolume = 0,
+    anyMaintInWeek = false;
+  const dayChipModels = [];
+  const DAY_SHORT = ["Sal", "Per", "Cmt"];
   for (const dayIndex of [0, 1, 2]) {
     const dayRows = prescription(data, ui.week, dayIndex),
       daySession = data.sessions[`${ui.week}-${dayIndex}`] || {};
-    weekTotalSets += dayRows.reduce((sum, row) => sum + row.count, 0);
+    let dayDone = 0;
+    const dayTotal = dayRows.reduce((sum, row) => sum + row.count, 0);
+    weekTotalSets += dayTotal;
     for (const row of dayRows) {
       for (let n = 0; n < row.count; n++) {
         const entry = daySession.entries?.[`${row.id}-${n}`];
         if (!entry?.done) continue;
         weekDoneSets++;
+        dayDone++;
         if (countsTowardVolume(row.id))
           weekVolume += Number(entry.kg || 0) * Number(entry.reps || 0);
       }
     }
+    const maint = isMaintenanceSession(daySession);
+    if (maint) anyMaintInWeek = true;
+    const statusCls = maint
+      ? "is-maint"
+      : dayDone > 0 || daySession.runLevel
+        ? "is-done"
+        : daySession.skipped
+          ? "is-skipped"
+          : "is-pending";
+    dayChipModels.push({
+      label: DAY_SHORT[dayIndex],
+      dayIndex,
+      cls: statusCls,
+      active: dayIndex === ui.day,
+    });
   }
 
+  if ($("hero-day-chips")) {
+    $("hero-day-chips").innerHTML =
+      dayChipModels
+        .map(
+          (c) =>
+            `<button type="button" class="hero-day-chip ${c.cls} ${c.active ? "is-current" : ""}" data-hero-day="${c.dayIndex}" title="${DAYS[c.dayIndex].day}">${c.label}</button>`,
+        )
+        .join("") +
+      (anyMaintInWeek
+        ? `<span class="hero-day-chip is-maint is-static" title="Bu haftada Evde Bakım kaydı var">Evde</span>`
+        : "");
+  }
+
+  // Ring 1 (Outer, r=66): Weekly Sets %
   const displayPct = weekTotalSets
     ? Math.round((weekDoneSets / weekTotalSets) * 100)
     : 0;
-  const circumference = 2 * Math.PI * 56;
-  $("hero-ring-value").style.strokeDashoffset = String(
-    circumference * (1 - displayPct / 100),
-  );
+  // Ring 2 (Middle, r=51): Active Phase / Faz 3A Milestones %
+  const stage = getStageForWeek(ui.week);
+  const subPhase = getSubPhaseForWeek(ui.week, data.criteria);
+  let phaseCriteria = stage.criteria;
+  let phaseLabel = `${stage.stage}. Aşama`;
+  if (stage.subPhases && subPhase) {
+    const spObj = stage.subPhases.find((sp) => sp.code === subPhase.code);
+    if (spObj) {
+      phaseCriteria = spObj.criteria;
+      phaseLabel = `Faz ${spObj.code}`;
+    }
+  }
+  const phaseDone = phaseCriteria.filter((c) => data.criteria?.[c.id]).length;
+  const phaseTotal = phaseCriteria.length || 1;
+  const phasePct = Math.round((phaseDone / phaseTotal) * 100);
+  // Ring 3 (Inner, r=36): March 2027 Return to Play (Post-Op / 32 weeks)
+  const todayPostOp = postOpWeekForDate(new Date());
+  const rtsPct = Math.min(100, Math.round((todayPostOp / RTS_TARGET_WEEKS) * 100));
+
+  const setRing = (elId, radius, pct) => {
+    const el = $(elId);
+    if (!el) return;
+    const c = 2 * Math.PI * radius;
+    el.style.strokeDasharray = String(c);
+    el.style.strokeDashoffset = String(c * (1 - pct / 100));
+  };
+  setRing("hero-ring-value", 66, displayPct);
+  setRing("hero-ring-phase", 51, phasePct);
+  setRing("hero-ring-rts", 36, rtsPct);
+
   $("hero-weekly-pct").textContent = `${displayPct}%`;
   $("hero-weekly-done").textContent = `${weekDoneSets}/${weekTotalSets} set`;
   $("hero-weekly-volume").textContent =
     `${weekVolume.toLocaleString("tr-TR")} kg`;
-  $("hero-weekly-duration").textContent = "—";
-  $("hero-sparkline").innerHTML = weekDoneSets
-    ? `<div class="hero-week-progress" aria-hidden="true"><span style="width:${displayPct}%"></span></div><p>Bu hafta ${weekDoneSets} set tamamlandı.</p>`
-    : `<p class="hero-empty-note">Bu hafta henüz tamamlanan set yok.</p>`;
 
-  const daySessions = daySummaries(),
-    chartSessions = daySessions
+  if ($("hero-ring-legend")) {
+    $("hero-ring-legend").innerHTML = `
+      <div class="hero-legend-item">
+        <i class="dot-set"></i>
+        <span>Haftalık Set</span>
+        <b>${weekDoneSets}/${weekTotalSets}</b>
+      </div>
+      <div class="hero-legend-item">
+        <i class="dot-phase"></i>
+        <span>${esc(phaseLabel)}</span>
+        <b>${phaseDone}/${phaseTotal} (%${phasePct})</b>
+      </div>
+      <div class="hero-legend-item">
+        <i class="dot-rts"></i>
+        <span>Sahaya Dönüş</span>
+        <b>${todayPostOp}/${RTS_TARGET_WEEKS} hf</b>
+      </div>
+    `;
+  }
+
+  if ($("hero-roadmap-countdown")) {
+    const isoDays = daysUntilIsoDate(ISO_6M_TARGET_DATE);
+    const isoDone = !!data.criteria?.iso_6m_lsi85;
+    let isoStatus = "Tamamlandı ✓";
+    if (!isoDone) {
+      if (isoDays > 0) {
+        const wks = Math.floor(isoDays / 7);
+        const rem = isoDays % 7;
+        isoStatus =
+          wks > 0
+            ? `${wks} hf ${rem ? `${rem} gün` : ""} kaldı`.trim()
+            : `${isoDays} gün kaldı`;
+      } else {
+        isoStatus = "Ölçüm zamanı";
+      }
+    }
+    $("hero-roadmap-countdown").innerHTML = `
+      <div class="hero-road-row">
+        <span>6. Ay İzokinetik (Ocak Sonu 2027)</span>
+        <strong class="${isoDone ? "is-ok" : ""}">${esc(isoStatus)}</strong>
+      </div>
+      <div class="hero-road-row is-bar-row">
+        <div class="hero-road-bar-head">
+          <span>Mart 2027 Sahaya Dönüş (8. Ay)</span>
+          <strong>Post-Op ${todayPostOp}/${RTS_TARGET_WEEKS} hf</strong>
+        </div>
+        <div class="hero-week-progress" aria-hidden="true"><span style="width:${rtsPct}%"></span></div>
+      </div>
+    `;
+  }
+
+  // --- Card 3: PERFORMANS VE GELİŞİM — Sekmeli Grafik + 3 Satır Son Antrenman ---
+  const perfTabs = document.querySelectorAll(".hero-perf-tabs [data-perf-tab]");
+  perfTabs.forEach((btn) =>
+    btn.setAttribute("aria-selected", String(btn.dataset.perfTab === ui.perfTab)),
+  );
+
+  const daySessions = daySummaries();
+  if (ui.perfTab === "pr") {
+    const prs = computeLowerBodyPRs();
+    $("hero-perf-chart").innerHTML = `
+      <div class="hero-pr-grid" role="list" aria-label="Alt vücut PR değerleri">
+        ${prs
+          .map(
+            (p) => `
+            <div class="hero-pr-box" role="listitem">
+              <span>${esc(p.label)}</span>
+              ${
+                p.best
+                  ? `<strong>${esc(p.best.kgStr)} kg × ${esc(p.best.reps)}</strong><small>${esc(p.best.dateStr)}</small>`
+                  : `<strong class="is-empty">—</strong><small>Kayıt yok</small>`
+              }
+            </div>
+          `,
+          )
+          .join("")}
+      </div>
+    `;
+  } else if (ui.perfTab === "lsi") {
+    const quadExt = calcLsiMetrics(data.lsiTests?.uni_leg_extension);
+    const quadPress = calcLsiMetrics(data.lsiTests?.uni_leg_press);
+    const hamCurl = calcLsiMetrics(data.lsiTests?.uni_leg_curl);
+    const quadLsi = quadExt.lsi ?? quadPress.lsi;
+    const hamLsi = hamCurl.lsi;
+    const hasAny = quadLsi !== null || hamLsi !== null;
+    if (hasAny) {
+      const qb = lsiBadge(quadLsi);
+      const hb = lsiBadge(hamLsi);
+      $("hero-perf-chart").innerHTML = `
+        <div class="hero-lsi-summary">
+          <div class="hero-lsi-cards">
+            <div class="hero-lsi-item">
+              <span>Kuadriseps LSI</span>
+              <strong class="lsi-pill ${qb.cls}">${quadLsi !== null ? `%${quadLsi.toFixed(1)}` : "—"}</strong>
+            </div>
+            <div class="hero-lsi-item">
+              <span>Hamstring LSI</span>
+              <strong class="lsi-pill ${hb.cls}">${hamLsi !== null ? `%${hamLsi.toFixed(1)}` : "—"}</strong>
+            </div>
+          </div>
+          <div class="hero-lsi-targets">
+            <span>Faz 3B: <b>≥ %85</b></span>
+            <span>Final: <b>≥ %90</b></span>
+            <button type="button" class="hero-see-all" data-jump-lsi="1">Güncelle ↗</button>
+          </div>
+        </div>
+      `;
+    } else {
+      $("hero-perf-chart").innerHTML = `
+        <div class="hero-lsi-empty">
+          <p>Henüz Sağ/Sol LSI ön test kaydı yok.</p>
+          <p class="hero-lsi-meta">Hedefler: <b>Faz 3B ≥ %85</b> · <b>Final ≥ %90</b></p>
+          <button type="button" class="secondary hero-lsi-cta" data-jump-lsi="1">LSI Hesaplayıcıyı Aç ↗</button>
+        </div>
+      `;
+    }
+  } else {
+    const chartSessions = daySessions
       .filter((item) => item.volume > 0)
       .slice(0, 6)
       .reverse();
-  if (chartSessions.length) {
-    const maxVolume = Math.max(...chartSessions.map((item) => item.volume));
-    $("hero-perf-chart").innerHTML = `
-      <div class="hero-volume-chart" role="list" aria-label="Kayıtlı antrenman hacimleri">
-        ${chartSessions
-          .map((item) => {
-            const height = Math.max(
-              4,
-              Math.round((item.volume / maxVolume) * 100),
-            );
-            const label = item.date
-              ? `<b>${esc(shortWeekday(item.date))}</b><br />${esc(fmtShort(item.date))}`
-              : `<b>${item.week}. hf</b>`;
-            return `<div class="hero-volume-column" role="listitem" title="${esc(item.dateLabel || (item.date ? fmtLong(item.date) : ""))} · ${esc(item.title)} · ${item.volume.toLocaleString("tr-TR")} kg × tekrar">
-              <strong>${item.volume.toLocaleString("tr-TR")}</strong>
-              <span class="hero-volume-bar"><i style="height:${height}%"></i></span>
-              <small>${label}</small>
-            </div>`;
-          })
-          .join("")}
-      </div>
-      <p class="hero-chart-caption">Her sütun ayrı bir gün · tamamlanan setlerin kg × tekrar hacmi</p>
-    `;
-  } else {
-    $("hero-perf-chart").innerHTML =
-      `<p class="hero-empty-note">Hacim grafiği için tamamlanmış tekrar seti kaydı yok.</p>`;
+    if (chartSessions.length) {
+      const maxVolume = Math.max(...chartSessions.map((item) => item.volume));
+      $("hero-perf-chart").innerHTML = `
+        <div class="hero-volume-chart" role="list" aria-label="Kayıtlı antrenman hacimleri">
+          ${chartSessions
+            .map((item) => {
+              const height = Math.max(
+                4,
+                Math.round((item.volume / maxVolume) * 100),
+              );
+              const label = item.date
+                ? `<b>${esc(shortWeekday(item.date))}</b><br />${esc(fmtShort(item.date))}`
+                : `<b>${item.week}. hf</b>`;
+              return `<div class="hero-volume-column" role="listitem" title="${esc(item.dateLabel || (item.date ? fmtLong(item.date) : ""))} · ${esc(item.title)} · ${item.volume.toLocaleString("tr-TR")} kg × tekrar">
+                <strong>${item.volume.toLocaleString("tr-TR")}</strong>
+                <span class="hero-volume-bar"><i style="height:${height}%"></i></span>
+                <small>${label}</small>
+              </div>`;
+            })
+            .join("")}
+        </div>
+        <p class="hero-chart-caption">Son 6 gün · toplam hacim (kg × tekrar)</p>
+      `;
+    } else {
+      $("hero-perf-chart").innerHTML =
+        `<p class="hero-empty-note">Hacim grafiği için tamamlanmış tekrar seti kaydı yok.</p>`;
+    }
   }
 
   $("hero-recent-timeline").innerHTML = daySessions.length
     ? daySessions
-        .slice(0, 5)
+        .slice(0, 3)
         .map((item) => {
           const dayText = item.date
             ? `<strong>${esc(shortWeekday(item.date))}</strong><span>${esc(fmtShort(item.date))}</span>`
@@ -854,7 +1111,102 @@ function renderMaintenanceCard() {
   `;
 }
 
-function renderFieldControl(exId, ek, n, field, val, exName, lm, unit) {
+function smartRepOptions(exId, lo, hi, unit) {
+  if (unit === "sn") {
+    if (exId === "ball_squeeze_plank") {
+      return ["5", "8", "10", "20", "30", "40", "45"];
+    }
+    return ["20", "30", "35", "40", "45", "60"];
+  }
+  const low = Number(lo) || 8;
+  const high = Number(hi) || low;
+  if (low === 6 && high === 8) return ["5", "6", "7", "8", "9", "10"];
+  if (low === 8 && high === 10) return ["6", "7", "8", "9", "10", "11", "12"];
+  if (low === 10 && high === 12) return ["8", "9", "10", "11", "12", "13", "14"];
+  if (low === 12 && high === 15) return ["10", "12", "13", "14", "15", "16", "18"];
+  const start = Math.max(1, low - 2);
+  const end = high + 2;
+  const out = [];
+  for (let v = start; v <= end; v++) out.push(String(v));
+  return out;
+}
+
+function smartRirOptions(r, ex) {
+  if (ex?.noRir || ex?.unitLabel === "sn") return null;
+  const target = String(r?.rir || ex?.rir || "");
+  if (/\bRIR\s*2\b/i.test(target) && !/1-2/.test(target)) {
+    return [
+      { value: "1", label: "1" },
+      { value: "2", label: "2" },
+      { value: "3", label: "3" },
+      { value: "4", label: "4" },
+    ];
+  }
+  return [
+    { value: "0", label: "0 (Tükeniş)" },
+    { value: "1", label: "1" },
+    { value: "2", label: "2" },
+    { value: "3", label: "3" },
+  ];
+}
+
+function smartWeightOptions(exId, lm, lastKg, rampKg) {
+  if (lm.unit === "cm") return [...BOX_CM_PRESETS];
+  if (BODYWEIGHT_LOAD_IDS.has(exId)) return [...BODYWEIGHT_LOAD_PRESETS];
+
+  const vals = new Set();
+  const hasLast = Number.isFinite(lastKg) && lastKg > 0;
+  if (hasLast) {
+    if (SMALL_DB_ISO_IDS.has(exId)) {
+      const step = lastKg <= 10 ? 1 : 2.5;
+      const offsets =
+        step === 1
+          ? [-4, -3, -2, -1, 0, 1, 2, 3, 5]
+          : [-5, -2.5, 0, 2.5, 5, 7.5];
+      for (const d of offsets) {
+        const v = lastKg + d;
+        if (v >= 0) vals.add(formatNumClean(v));
+      }
+      if (lastKg <= 5) vals.add("0");
+    } else if (HEAVY_BARBELL_IDS.has(exId) || STAGE1_LOWER_IDS.has(exId)) {
+      const offsets =
+        lastKg <= 25
+          ? [-5, -2.5, 0, 2.5, 5, 7.5, 10]
+          : [-10, -7.5, -5, -2.5, 0, 2.5, 5, 10];
+      for (const d of offsets) {
+        const v = lastKg + d;
+        if (v >= 0) vals.add(formatNumClean(v));
+      }
+    } else {
+      // Machine legs & upper compounds
+      const is25Multiple = Math.abs((lastKg * 2) % 5) < 0.01;
+      const offsets = is25Multiple
+        ? [-7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10]
+        : [-7, -4, -2, 0, 3, 5, 8];
+      for (const d of offsets) {
+        const v = lastKg + d;
+        if (v >= 0) vals.add(formatNumClean(v));
+      }
+    }
+  } else {
+    // Realistic equipment defaults when no prior record exists
+    const defaults = HEAVY_BARBELL_IDS.has(exId)
+      ? ["30", "35", "40", "45", "50", "55", "60", "65", "70"]
+      : STAGE1_LOWER_IDS.has(exId)
+        ? ["0", "15", "20", "25", "30", "35", "40", "45", "50"]
+        : SMALL_DB_ISO_IDS.has(exId)
+          ? ["0", "2.5", "5", "6", "7.5", "8", "10", "12.5", "15"]
+          : ["10", "15", "20", "25", "30", "35", "40", "45", "50"];
+    for (const v of defaults) vals.add(v);
+  }
+
+  if (rampKg) vals.add(String(rampKg));
+  return [...vals].sort((a, b) => Number(a) - Number(b));
+}
+
+function renderFieldControl(r, ek, n, field, val, exName, lm, unit, lastWorking) {
+  const exId = r.id;
+  const ex = EXERCISES[exId];
   const ariaLabel = `${exName}, ${n + 1}. set ${
     field === "kg"
       ? lm.unit === "cm"
@@ -869,38 +1221,56 @@ function renderFieldControl(exId, ek, n, field, val, exName, lm, unit) {
   const cellKey = `${ek}:${field}`;
   const strVal = val === undefined || val === null ? "" : String(val);
 
-  if (field !== "rir" && customCells.has(cellKey)) {
+  if (field === "rir") {
+    const rirOpts = smartRirOptions(r, ex);
+    if (!rirOpts) {
+      return `<span class="set-passive-tag" aria-label="${esc(ariaLabel)}">${ex?.unitLabel === "sn" ? "İzometrik" : "Teknik"}</span>`;
+    }
+    let optionsHtml = `<option value="">—</option>`;
+    const known = new Set(rirOpts.map((p) => p.value));
+    if (strVal && !known.has(strVal)) {
+      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}</option>`;
+    }
+    optionsHtml += rirOpts
+      .map(
+        (p) =>
+          `<option value="${p.value}" ${strVal === p.value ? "selected" : ""}>${esc(p.label)}</option>`,
+      )
+      .join("");
+    return `<select class="set-select" data-field="rir" aria-label="${esc(ariaLabel)}">${optionsHtml}</select>`;
+  }
+
+  if (customCells.has(cellKey)) {
     const ph = field === "kg" && lm.unit === "cm" ? "cm" : "—";
     return `<span class="custom-field-wrap" data-custom-wrap="${cellKey}"><input type="number" inputmode="${field === "reps" ? "numeric" : "decimal"}" min="0" step="${field === "reps" ? "1" : "any"}" data-field="${field}" data-custom-input="1" value="${esc(strVal)}" placeholder="${ph}" aria-label="${esc(ariaLabel)}"><button type="button" class="custom-back-btn" data-exit-custom="${cellKey}" title="Listeye dön" aria-label="Açılır listeye dön">▾</button></span>`;
   }
 
   let optionsHtml = `<option value="">—</option>`;
-  if (field === "rir") {
-    const known = new Set(RIR_PRESETS.map((p) => p.value));
-    if (strVal && !known.has(strVal)) {
-      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}</option>`;
-    }
-    optionsHtml += RIR_PRESETS.map(
-      (p) =>
-        `<option value="${p.value}" ${strVal === p.value ? "selected" : ""}>${esc(p.label)}</option>`,
-    ).join("");
-  } else if (field === "kg") {
+  if (field === "kg") {
     const isCm = lm.unit === "cm";
-    const list = isCm ? BOX_CM_PRESETS : WEIGHT_PRESETS;
+    const isBw = BODYWEIGHT_LOAD_IDS.has(exId);
+    const inRamp = !isMaintenanceSession(session()) && ui.workoutMode === "ramp";
+    const lastKg = lastWorking && lastWorking.loadNum > 0 ? lastWorking.loadNum : null;
+    const rampKg =
+      inRamp && !isCm && !isBw && lastKg ? calcRampWeight(lastKg) : null;
+    const list = smartWeightOptions(exId, lm, lastKg, rampKg);
     const known = new Set(list);
     if (strVal && !known.has(strVal)) {
-      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}${isCm ? " cm" : ""}</option>`;
+      optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}${isCm ? " cm" : isBw && strVal === "0" ? " (BW)" : ""}</option>`;
     }
     optionsHtml += list
       .map((v) => {
-        const label = isCm ? (v === "0" ? "0 (Yerden)" : `${v} cm`) : v;
+        let label = v;
+        if (isCm) label = `${v} cm`;
+        else if (isBw) label = v === "0" ? "BW (0)" : `${v} kg`;
+        else if (rampKg && v === rampKg) label = `${v} (Rampa %85)`;
         return `<option value="${v}" ${strVal === v ? "selected" : ""}>${esc(label)}</option>`;
       })
       .join("");
     optionsHtml += `<option value="${CUSTOM_SENTINEL}">Özel...</option>`;
   } else {
     const isSec = unit === "sn";
-    const list = isSec ? DURATION_PRESETS : REP_PRESETS;
+    const list = smartRepOptions(exId, r.lo, r.hi, unit);
     const known = new Set(list);
     if (strVal && !known.has(strVal)) {
       optionsHtml += `<option value="${esc(strVal)}" selected>${esc(strVal)}${isSec ? " sn" : ""}</option>`;
@@ -1205,13 +1575,14 @@ function renderExercise(r) {
           const ek = `${r.id}-${n}`,
             e = s.entries?.[ek] || {},
             loadVal = entryLoad(e),
-            exTitle = exerciseName(s, r.id);
+            exTitle = exerciseName(s, r.id),
+            lastWorking = latestWorkingSetFor(r.id);
           return `<div class="set-row ${e.done ? "is-done" : ""}" data-entry="${ek}">
             <span class="set-number">${String(n + 1).padStart(2, "0")}</span>
             ${["kg", "reps", "rir"]
               .map((f) =>
                 renderFieldControl(
-                  r.id,
+                  r,
                   ek,
                   n,
                   f,
@@ -1219,6 +1590,7 @@ function renderExercise(r) {
                   exTitle,
                   lm,
                   unit,
+                  lastWorking,
                 ),
               )
               .join("")}
@@ -2159,7 +2531,7 @@ function askConfirm(message) {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   const target = e.target.closest(
-    '[role="button"][data-hero-jump], .hero-day-row[role="button"]',
+    '[role="button"][data-hero-jump], [role="button"][data-hero-jump-maint], .hero-day-row[role="button"]',
   );
   if (!target) return;
   e.preventDefault();
@@ -2182,6 +2554,21 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
+  const heroMaintEl = e.target.closest("[data-hero-jump-maint]");
+  if (heroMaintEl && !e.target.closest("button")) {
+    const card = $("exam-maintenance-card");
+    if (card) {
+      card.hidden = false;
+      card.open = true;
+      card.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    }
+    return;
+  }
   const tlRow = e.target.closest(".hero-day-row[data-view]");
   if (tlRow) {
     showView(tlRow.dataset.view);
@@ -2190,6 +2577,59 @@ document.addEventListener("click", async (e) => {
 
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.dataset.heroMode) {
+    const mode = b.dataset.heroMode;
+    if (mode === "maintenance") {
+      if (blocked) {
+        toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+        return;
+      }
+      const planned = isoOf(plannedDate(ui.week, ui.day));
+      mutate((s) => {
+        s.maintenance = true;
+        delete s.skipped;
+        if (!s.date) s.date = planned;
+      });
+      render();
+      toast("Evde Bakım modu aktif.");
+      return;
+    }
+    ui.workoutMode = mode;
+    saveUI();
+    if (!blocked && session().maintenance && maintenanceDoneCount(session()) === 0) {
+      const planned = isoOf(plannedDate(ui.week, ui.day));
+      mutate((s) => {
+        delete s.maintenance;
+        if (s.date === planned && !recorded(s).length && !s.runLevel && !s.skipped)
+          delete s.date;
+      });
+    }
+    render();
+    toast(
+      mode === "ramp"
+        ? "Rampa (%85) modu aktif — son kilolara göre %85 hedefler gösteriliyor."
+        : "Normal (%100) antrenman modu aktif.",
+    );
+    return;
+  }
+  if (b.dataset.perfTab) {
+    ui.perfTab = b.dataset.perfTab;
+    saveUI();
+    renderHeroDashboard();
+    return;
+  }
+  if (b.dataset.jumpLsi) {
+    showView("program");
+    setTimeout(() => {
+      $("lsi-clinical-card")?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
+    }, 60);
+    return;
+  }
   if (b.id === "theme-toggle") {
     ui.theme = ui.theme === "dark" ? "light" : "dark";
     applyTheme();
@@ -2310,6 +2750,7 @@ document.addEventListener("click", async (e) => {
   if (b.hasAttribute("data-settings")) $("settings-dialog").showModal();
   if (b.dataset.close) $(b.dataset.close).close();
   if (b.dataset.day !== undefined) selectSession(ui.week, b.dataset.day);
+  if (b.dataset.heroDay !== undefined) selectSession(ui.week, b.dataset.heroDay);
   if (b.dataset.openDay !== undefined) {
     selectSession(ui.week, b.dataset.openDay);
     showView("training");
@@ -2524,11 +2965,17 @@ function handleFieldControlUpdate(control) {
     const e = session().entries?.[id] || {};
     const curVal = field === "kg" ? entryLoad(e) : (e[field] ?? "");
     const ex = EXERCISES[exId];
+    const r = prescription(data, ui.week, ui.day).find((x) => x.id === exId) || {
+      id: exId,
+      lo: 8,
+      hi: 10,
+      rir: ex?.rir,
+    };
     const unit = ex?.unitLabel || "tekrar";
     const lm = loadMeta(exId);
     const tmp = document.createElement("div");
     tmp.innerHTML = renderFieldControl(
-      exId,
+      r,
       id,
       n,
       field,
@@ -2536,6 +2983,7 @@ function handleFieldControlUpdate(control) {
       exerciseName(session(), exId),
       lm,
       unit,
+      latestWorkingSetFor(exId),
     );
     const wrap = tmp.firstElementChild;
     control.replaceWith(wrap);
