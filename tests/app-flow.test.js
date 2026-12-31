@@ -678,11 +678,11 @@ test("single-leg exercises show Fast-Flow note, dropdown selectors work with cus
     "13.75",
   );
 
-  // Switch to Saturday -> drop_land dropdown offers 15..40 cm options and passive Teknik tag for RIR
+  // Switch to Saturday -> drop_land dropdown offers 0 cm (Yerden) and 15..40 cm options and passive Teknik tag for RIR
   click(a, '[data-day="2"]');
   const dropSel = a.d.querySelector(input("drop_land-0", "kg"));
   assert.equal(dropSel.tagName, "SELECT");
-  assert.match(dropSel.textContent, /15 cm.*40 cm/);
+  assert.match(dropSel.textContent, /0 cm \(Yerden\).*15 cm.*40 cm/);
   assert.equal(a.d.querySelector(input("drop_land-0", "rir")), null);
   assert.match(
     a.d.getElementById("exercise-drop_land").textContent,

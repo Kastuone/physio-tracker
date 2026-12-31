@@ -243,7 +243,7 @@ export const OUTDOOR_DRILLS_PROTOCOL = {
     badge: "FAZ 3B — KİLİTLİ (6. Ay İzokinetik ≥ %85 LSI Sonrası Açılır)",
     unlockCriterionId: "iso_6m_lsi85",
     unlockNote:
-      "Kilit açma şartı: 6. ay ara izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama onayı.",
+      "6. ay ara izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama onayı.",
     title: "Yüksek Tempo Keskin Kesmeler, Şut & Tek Bacak Pliometrik",
     items: [
       {
@@ -1338,7 +1338,7 @@ export const STAGES = [
         badge: "FAZ 3B — KİLİTLİ",
         window: "Ocak Sonu – Şubat · Program 15–19. Hafta · Post-Op 26–30. Hafta",
         unlockNote:
-          "Kilit açma şartı: 6. ay izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama şartı.",
+          "6. ay izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama şartı.",
         summary:
           "6. Ay İzokinetik Test ≥ %85 LSI sonrası açılır: tek bacak engelli sıçramalar, keskin 90°/120° yön değiştirmeler, ani frenlemeler ve şut/vole.",
         tracks: [

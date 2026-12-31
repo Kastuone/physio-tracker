@@ -5,7 +5,7 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=12";
+} from "./sync-core.js?v=13";
 import {
   DAYS,
   EXERCISES,
@@ -38,9 +38,9 @@ import {
   postOpWeekForDate,
   programWeekForDate,
   prescription,
-} from "./program.js?v=12";
-import { icon } from "./icons.js?v=12";
-import { getExerciseVisual } from "./exercise-visuals.js?v=12";
+} from "./program.js?v=13";
+import { icon } from "./icons.js?v=13";
+import { getExerciseVisual } from "./exercise-visuals.js?v=13";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -94,7 +94,7 @@ let data = empty(),
   toastTimeout;
 
 const CUSTOM_SENTINEL = "__custom__";
-const BOX_CM_PRESETS = ["15", "20", "25", "30", "35", "40"];
+const BOX_CM_PRESETS = ["0", "15", "20", "25", "30", "35", "40"];
 const BODYWEIGHT_LOAD_PRESETS = ["0", "5", "10"];
 const HEAVY_BARBELL_IDS = new Set([
   "barbell_box_squat",
@@ -1261,7 +1261,7 @@ function renderFieldControl(r, ek, n, field, val, exName, lm, unit, lastWorking)
     optionsHtml += list
       .map((v) => {
         let label = v;
-        if (isCm) label = `${v} cm`;
+        if (isCm) label = v === "0" ? "0 cm (Yerden)" : `${v} cm`;
         else if (isBw) label = v === "0" ? "BW (0)" : `${v} kg`;
         else if (rampKg && v === rampKg) label = `${v} (Rampa %85)`;
         return `<option value="${v}" ${strVal === v ? "selected" : ""}>${esc(label)}</option>`;
