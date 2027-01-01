@@ -10,10 +10,27 @@
 export const SURGERY_DATE = "2026-07-30";
 export const DEFAULT_PROGRAM_START = "2026-10-19";
 export const ISO_6M_TARGET_DATE = "2027-01-30"; // 6. Ay İzokinetik Test hedefi (Ocak Sonu 2027)
-export const RTS_TARGET_WEEKS = 32; // Mart 2027 Sahaya Dönüş (Post-Op 8. Ay / 32. Hafta)
+export const RTS_TARGET_WEEKS = 32; // Mart 2027 RTT (Antrenmana Dönüş · Post-Op ~8. Ay / 32. Hafta)
+export const RTC_MIN_MONTHS = 9; // Güvenli Rekabetçi Maça Dönüş biyolojik tabanı (>= 9 Ay · 2027-04-30)
+export const RTC_TARGET_DATE = "2027-04-30";
 export const STAGE2_UPGRADE_WEEK = 7; // Program Week 7 = Post-Op Week 18 (30 Kas – 6 Ara 2026)
 export const STAGE3A_START_WEEK = 9; // Program Week 9 = Post-Op Week 20 (14–20 Ara 2026, 17 Ara = Post-Op 20. hf)
+export const JAN15_RAMP_WEEK = 13; // Program Week 13 (11–17 Ocak 2027 · 15 Ocak Rampa %85 & Yeni Salon Bloğu)
 export const STAGE3B_START_WEEK = 15; // Program Week 15 = Post-Op Week 26 (Ocak Sonu 2027 · 6. Ay İzokinetik Eşiği)
+export const STAGE4A_START_WEEK = 20; // Program Week 20 = Post-Op ~31–32. Hf (Mart 2027 · Faz 4A RTT)
+export const STAGE4B_START_WEEK = 27; // Program Week 27+ = Post-Op ~38–39+ Hf (Nisan Sonu – Mayıs 2027 · >= 9. Ay Faz 4B RTC)
+
+export const CLINICAL_PROFILE = {
+  surgeryDate: SURGERY_DATE,
+  surgeryLabel: "30 Temmuz 2026 (2026-07-30)",
+  graftType: "İzole Sağ Hamstring Otogrefti ACLR (Menisküs/Kıkırdak/LET yok)",
+  athlete: "95 kg / 190 cm / Futbol 9 Numara",
+  weightKg: 95,
+  heightCm: 190,
+  position: "Futbol 9 Numara",
+  minRtcMonths: RTC_MIN_MONTHS,
+  rtcFloorDate: RTC_TARGET_DATE,
+};
 
 export const PR_TRACKED_EXERCISES = [
   { id: "db_rdl", label: "RDL", fallbacks: [] },
@@ -22,13 +39,150 @@ export const PR_TRACKED_EXERCISES = [
     label: "Barbell Box Squat",
     fallbacks: ["goblet_box_squat"],
   },
-  { id: "uni_leg_extension", label: "Tek Bacak Leg Ext.", fallbacks: [] },
+  {
+    id: "uni_leg_extension",
+    label: "Tek Bacak Leg Ext.",
+    fallbacks: ["mod_uni_leg_extension"],
+  },
   {
     id: "uni_leg_curl",
     label: "Unilateral Leg Curl",
-    fallbacks: ["leg_curl_21"],
+    fallbacks: ["prone_deep_leg_curl", "leg_curl_21"],
   },
 ];
+
+export const ACLRSI_SUBSCALES = [
+  {
+    id: "perf",
+    label: "Performans Güveni",
+    codeLabel: "M1, 4, 5, 8, 11",
+    keys: ["m1", "m4", "m5", "m8", "m11"],
+  },
+  {
+    id: "risk",
+    label: "Risk Algısı",
+    codeLabel: "M2, 10",
+    keys: ["m2", "m10"],
+  },
+  {
+    id: "emotion",
+    label: "Duygular",
+    codeLabel: "M3, 6, 7, 9, 12",
+    keys: ["m3", "m6", "m7", "m9", "m12"],
+  },
+];
+
+export const ACLRSI_ITEMS = [
+  {
+    id: "m1",
+    code: "M1",
+    subscale: "Performans Güveni",
+    question: "Spora döndüğünde sakatlık öncesi performans düzeyine ulaşacağına güvenin",
+  },
+  {
+    id: "m2",
+    code: "M2",
+    subscale: "Risk Algısı",
+    question: "Oyun sırasında dizini yeniden sakatlama düşüncesinden uzak olma (10 = sıfır kaygı)",
+  },
+  {
+    id: "m3",
+    code: "M3",
+    subscale: "Duygular",
+    question: "Spor yapma düşüncesinde gerginlik veya tedirginlik yaşamama (10 = tam rahat)",
+  },
+  {
+    id: "m4",
+    code: "M4",
+    subscale: "Performans Güveni",
+    question: "Dizinin yüksek maç baskısı ve yüklenme altında sağlam kalacağına güvenin",
+  },
+  {
+    id: "m5",
+    code: "M5",
+    subscale: "Performans Güveni",
+    question: "Sakatlanma korkusu olmadan kendi oyununu tam eforla oynayabilme güvenin",
+  },
+  {
+    id: "m6",
+    code: "M6",
+    subscale: "Duygular",
+    question: "Dizinle ilgili hayal kırıklığı veya moral bozukluğu hissetmeme (10 = hiç yok)",
+  },
+  {
+    id: "m7",
+    code: "M7",
+    subscale: "Duygular",
+    question: "Antrenman ve maç sırasında dizin için endişelenmeme (10 = tam odak)",
+  },
+  {
+    id: "m8",
+    code: "M8",
+    subscale: "Performans Güveni",
+    question: "Dizinin keskin yön değiştirme, frenleme ve sıçramalara dayanacağına güvenin",
+  },
+  {
+    id: "m9",
+    code: "M9",
+    subscale: "Duygular",
+    question: "İkili mücadele veya ters temasta dizin boşa çıkacağı korkusunun olmaması (10 = korku yok)",
+  },
+  {
+    id: "m10",
+    code: "M10",
+    subscale: "Risk Algısı",
+    question: "Yeniden ameliyat ve rehabilitasyon sürecinden geçme kaygısının olmaması (10 = hiç yok)",
+  },
+  {
+    id: "m11",
+    code: "M11",
+    subscale: "Performans Güveni",
+    question: "Sahada kendini sakınmadan %100 kapasiteyle mücadele edebilme güvenin",
+  },
+  {
+    id: "m12",
+    code: "M12",
+    subscale: "Duygular",
+    question: "Rekabetçi futbola dönüş düşüncesinde zihinsel sakinlik ve rahatlık (10 = tam sakin)",
+  },
+];
+
+export function calcAclRsiScores(items = {}) {
+  const numOf = (k) => {
+    const raw = items?.[k];
+    if (raw === undefined || raw === null || raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 && n <= 10 ? n : null;
+  };
+  const allVals = ACLRSI_ITEMS.map((it) => ({
+    ...it,
+    val: numOf(it.id),
+  })).filter((x) => x.val !== null);
+  if (!allVals.length) {
+    return {
+      filledCount: 0,
+      total: null,
+      subscales: { perf: null, risk: null, emotion: null },
+      lowItems: [],
+    };
+  }
+  const total =
+    (allVals.reduce((sum, x) => sum + x.val, 0) / allVals.length) * 10;
+  const subscales = {};
+  for (const sub of ACLRSI_SUBSCALES) {
+    const subVals = sub.keys.map(numOf).filter((v) => v !== null);
+    subscales[sub.id] = subVals.length
+      ? (subVals.reduce((a, b) => a + b, 0) / subVals.length) * 10
+      : null;
+  }
+  const lowItems = allVals.filter((x) => x.val <= 7);
+  return {
+    filledCount: allVals.length,
+    total,
+    subscales,
+    lowItems,
+  };
+}
 
 // Stage 1 Warm-Up (Weeks 1–6 · Post-Op 11–16)
 export const WARMUP_PROTOCOL = {
@@ -91,17 +245,17 @@ export function getWarmupForWeek(week) {
     : WARMUP_PROTOCOL;
 }
 
-// Stage 2+ & Faz 3A Treadmill Running Protocol (Levels 1–5 + Faz 3A Gear)
+// Stage 2+ & Faz 3A/3B Running & Field Protocol (Levels 1–5 + Faz 3A Gear + Faz 3B Saha/COD)
 export const RUNNING_PROTOCOL = {
-  tag: "HAFTADA 2 GÜN (SALI & CUMARTESİ SONU) · KOŞU BANDI (%1 EĞİM)",
-  title: "Koşu Bandı Protokolü (Seviye 1–5 & Faz 3A Vitesi)",
+  tag: "HAFTADA 2 GÜN (SALI & CUMARTESİ SONU) · KOŞU BANDI (%1 EĞİM) & SAHA",
+  title: "Koşu Bandı & Saha Hız Protokolü (Seviye 1–5 · Faz 3A · Faz 3B COD)",
   subtitle:
-    "Eğim baştan sona %1 sabit. Kısa, seri ve sessiz adımlar (yüksek kadans). Seviye 5 (4 × 5 dk 8.5 km/s — 3.37 km) tamamlandığı için Faz 3A hedefleri (kesintisiz 15–18 dk veya 4 × 4 dk hız artışı) aktiftir.",
+    "Eğim baştan sona %1 sabit. Seviye 5 (3.37 km), Faz 3A 18.5 dk kesintisiz koşu (8.5–9.0 km/s) ve 4×4 dk hız bloğu (9.5–10.0 km/s) baz eşikleri tamamlandı. 15 Ocak dönüşünde %85 rampa sonrası Faz 3A vitesi sürdürülür; Faz 3B Saha/COD 6. ay izokinetik >= %85 LSI ile açılır.",
   rules: [
     "Eğim %1.0 sabit: Düz (0) banda kıyasla kaval kemiği öne kayma stresini azaltır, yükü arka zincire dengeli dağıtır.",
+    "Akut yük kuralı: 8–10RM maksimal kuvvet testi ile >= 9.0 km/s yüksek tempolu koşuyu aynı güne yığma; zorunluysa koşuyu ağırlıktan önce yap.",
     "Soğuma zorunlu: Son tur bitince bandı direkt kapatma; 2–3 dk 4.0 km/s soğuma yürüyüşü yap.",
-    "Opsiyonel salon kondisyonu: Koşu yapılmayan günlerde eklem dostu yüksek eğimli koşu bandı yürüyüşü / geri yürüyüş eklenebilir.",
-    "24 Saat Kuralı: Ertesi sabah dizde şişlik, sıcaklık artışı veya tutukluk olursa bir önceki basamağa dönülür.",
+    "24 Saat Kuralı: Ertesi sabah dizde şişlik, ağrılı ark (>= 3/10) veya Aşil sertliği olursa %85 rampa / bir önceki basamağa dönülür.",
   ],
   levels: [
     {
@@ -162,39 +316,55 @@ export const RUNNING_PROTOCOL = {
       walk: "1–2 dk · 5.0–5.5 km/s",
       rounds: "4 Set",
       total: "3.37 km · 20 dk net koşu",
-      cue: "Seviye 5 tamamlandı — Faz 3A koşu bandı vitesine (kesintisiz 15–18 dk veya 4 × 4 dk hız artışı) geçiş onayı.",
+      cue: "Seviye 5 tamamlandı — Faz 3A koşu bandı vitesine geçiş baz kriteri.",
     },
     {
       level: "3a_cont",
       phase: "3A",
       criterionId: "run_3a_cont",
-      name: "Faz 3A · Kesintisiz 15–18 dk Jog",
+      name: "Faz 3A Kesintisiz (15–18+ dk @ 8.5–9.0)",
       incline: "%1 sabit",
-      jog: "15–18 dk · 8.5 km/s",
+      jog: "15–18.5 dk · 8.5–9.0 km/s",
       walk: "Başta/sonda 2–3 dk · 4.5–5.5 km/s",
       rounds: "1 Kesintisiz Blok",
-      total: "~2.1–2.6 km kesintisiz · %1 eğim",
-      cue: "Faz 3A dayanıklılık vitesi: Hızı sabit 8.5 km/s tutarak kesintisiz, akıcı ve sessiz koşu mekaniğini koru.",
+      total: "Baz Eşik: 18.5 dk kesintisiz (8.5–9.0 km/s) tamamlandı",
+      cue: "Faz 3A dayanıklılık vitesi: Sabit yüksek kadansla kesintisiz, akıcı ve sessiz koşu mekaniği.",
     },
     {
       level: "3a_speed",
       phase: "3A",
       criterionId: "run_3a_speed",
-      name: "Faz 3A · Hız Artışı (4 × 4 dk)",
+      highSpeed: true,
+      name: "Faz 3A Hız Bloğu (4x4 dk @ 9.0–9.5)",
       incline: "%1 sabit",
-      jog: "4 dk · 9.0–9.5 km/s",
+      jog: "4 dk · 9.0–10.0 km/s",
       walk: "90 sn · 5.5 km/s",
       rounds: "4 Tur",
-      total: "~22 dk · 16 dk hızlı koşu · %1 eğim",
-      cue: "Faz 3A hız vitesi: 9.0–9.5 km/s bandında kısa seri adımlar; 90 sn yürüyüşte nabız ve form sıfırlanır.",
+      total: "Baz Eşik: 4×4 dk hız bloğu (9.5–10.0 km/s) tamamlandı",
+      cue: "Faz 3A hız vitesi: >= 9.0 km/s bandında kısa seri adımlar; aynı gün 8–10RM max bacak testiyle çakıştırma.",
+    },
+    {
+      level: "3b_cod",
+      phase: "3B",
+      criterionId: "s3b_decel_cod",
+      unlockCriterionId: "iso_6m_lsi85",
+      highSpeed: true,
+      name: "Faz 3B Saha / COD",
+      incline: "Çim / Saha",
+      jog: "Yavaşlama & 45°–120° COD",
+      walk: "1:3 Tam Toparlanma",
+      rounds: "3–4 Blok",
+      total: "6. Ay İzokinetik >= %85 LSI & >= 2.5 Nm/kg sonrası açılır",
+      cue: "Kademeli frenleme (deceleration), 45°–120° planlı ve reaktif yön değiştirme (COD) ile topla saha entegrasyonu.",
     },
   ],
 };
 
 export function formatRunLevel(level) {
   if (!level) return "";
-  if (level === "3a_cont") return "Faz 3A Kesintisiz (15–18 dk)";
-  if (level === "3a_speed") return "Faz 3A Hız (4 × 4 dk)";
+  if (level === "3a_cont") return "Faz 3A Kesintisiz (15–18+ dk @ 8.5–9.0)";
+  if (level === "3a_speed") return "Faz 3A Hız Bloğu (4x4 dk @ 9.0–9.5)";
+  if (level === "3b_cod") return "Faz 3B Saha / COD";
   return `Seviye ${level}`;
 }
 
@@ -202,6 +372,7 @@ export function formatRunLevelShort(level) {
   if (!level) return "";
   if (level === "3a_cont") return "3A-Kesintisiz";
   if (level === "3a_speed") return "3A-Hız";
+  if (level === "3b_cod") return "3B-COD";
   return `S${level}`;
 }
 
@@ -278,50 +449,91 @@ export const OUTDOOR_DRILLS_PROTOCOL = {
 export const SINGLE_LEG_FAST_FLOW_NOTE =
   "Sağ bacak bitince dinlenmeden direkt sola geç (sağ referans), sadece iki bacak bitince dinlen. Zaman kazanmak için üst gövde hareketiyle süperset yapabilirsin.";
 
-// Exam Week / Home Insurance Mode (2 weeks: pre-finals + finals week)
+// Exam Break / Home Maintenance Mode (1–14 January · 3–4 days/week · 15–20 min)
 export const EXAM_MAINTENANCE_PROTOCOL = {
-  tag: "SINAV HAFTASI · EVDE SİGORTA MODU (2 HAFTA)",
-  title: "Sınav Haftası / Evde Bakım & Aşil Sigortası",
+  tag: "SINAV ARASI · EVDE BAKIM (1–14 OCAK · HAFTADA 3–4 GÜN · 15–20 DK)",
+  title: "Sınav Arası — Evde Bakım (1–14 Ocak)",
   subtitle:
-    "Salona gidemediğin yoğun sınav dönemlerinde (final öncesi hafta + final haftası) kas kütleni, hamstring greftini ve Aşil tendonunu 5 dakikada korumak için uygulanır. Bu günler 'Atlandı' yerine 'Evde Bakım' olarak kaydedilir.",
+    "Salona gidemediğin 1–14 Ocak sınav arasında haftada 3–4 gün (15–20 dk) kuadriseps, hamstring greft hattı, kalça/adductor zırhı ve Aşil tendonunu korumak için uygulanır. Bu günler 'Atlandı' yerine 'Evde Bakım' olarak kaydedilir.",
   blocks: [
     {
-      id: "home_quick",
-      title: "Evde 5 Dk Hızlı Sigorta (Haftada 3 Gün)",
+      id: "home_quad_posterior",
+      title: "1. Blok: Kuadriseps, Uzun Kaldıraç Hamstring & İç Bacak",
       items: [
         {
           id: "maint_wall_sit",
-          name: "Wall Sit (Duvar Oturuşu)",
-          prescription: "3 × 40 sn",
+          name: "Duvar Oturuşu (Wall Sit 45°–60° Ağrısız Açı)",
+          shortName: "Wall Sit (45°–60°)",
+          prescription: "4 set × 40–45 sn",
+          prescOptions: [
+            "4 × 40 sn",
+            "4 × 45 sn",
+            "4 × 45 sn (%65–70 Sağ)",
+            "3 × 40 sn",
+          ],
           detail:
-            "Diz ~60°, ağırlığın en az yarısı bilinçli olarak ameliyatlı sağ bacakta.",
+            "45°–60° ağrısız diz açısında sabit tutuş. Not: 2. hafta sağ bacağa %65–70 asimetrik yük aktar.",
         },
         {
           id: "maint_chair_bridge",
-          name: "Tek Bacak Sandalye / Yatak Köprüsü",
-          prescription: "3 × 12–15 (her bacak)",
+          name: "Uzun Kaldıraçlı Tek Bacak Köprü (Diz ~40°)",
+          shortName: "Uzun Kaldıraç Tek Bacak Köprü",
+          prescription: "3 set × 10–12 tekrar (veya 3×30 sn)",
+          prescOptions: ["3 × 10 tekrar", "3 × 12 tekrar", "3 × 30 sn"],
           detail:
-            "Hamstring greft hattı koruması; kalçayı kontrollü kaldırıp indir.",
+            "Topuk ileride/yüksekte (diz ~40° hafif bükülü) uzun kaldıraçla hamstring greft hattı ve arka zincir koruması.",
+        },
+        {
+          id: "maint_copenhagen",
+          name: "Kısa Kaldıraçlı Copenhagen Adductor",
+          shortName: "Copenhagen Adductor (Kısa)",
+          prescription: "3 set × 20–30 sn",
+          prescOptions: ["3 × 20 sn", "3 × 25 sn", "3 × 30 sn"],
+          detail:
+            "Üst diz sandalye/sehpa üzerinde kısa kaldıraçla güvenli izometrik adductor (iç bacak) ve pelvik stabilite.",
         },
       ],
     },
     {
       id: "school_achilles",
-      title: "Okul / Mola & Aşil Bakımı",
+      title: "2. Blok: Gluteus Medius, Aşil & Eksantrik Frenleme",
       items: [
         {
-          id: "maint_calf_iso",
-          name: "Düz Zeminde İzometrik Parmak Ucu Tutuşu",
-          prescription: "4 × 35–40 sn",
+          id: "maint_hip_abduction",
+          name: "Yan Yatarak Kalça Abdüksiyonu (Gluteus Medius)",
+          shortName: "Yan Kalça Abdüksiyonu",
+          prescription: "3 set × 15 tekrar",
+          prescOptions: ["3 × 15 tekrar", "3 × 12 tekrar", "3 × 18 tekrar"],
           detail:
-            "Orta yükseklikte sabit duruş (ağrı < 3/10 tek bacak, üstündeyse çift bacak).",
+            "Pelvisi geriye devirmeden bacağı hafif geriye-yukarı açarak dinamik diz valgusuna karşı yan kalça aktivasyonu.",
+        },
+        {
+          id: "maint_calf_iso",
+          name: "İzometrik Parmak Ucu Tutuşu (2 set diz düz + 2 set diz 30° bükülü)",
+          shortName: "İzometrik Parmak Ucu (Düz+30°)",
+          prescription: "4 set × 30–35 sn",
+          conditionBadge: "4 Ocak sonrası aktif",
+          prescOptions: [
+            "4 × 30 sn (2 düz + 2 bükülü)",
+            "4 × 35 sn (2 düz + 2 bükülü)",
+            "3 × 30 sn",
+          ],
+          detail:
+            "2 set diz tam düz (Gastroknemius) + 2 set diz 30° bükülü (Soleus) orta yükseklikte Aşil tutuşu (ağrı < 3/10 tek bacak).",
         },
         {
           id: "maint_step_split",
-          name: "Opsiyonel: Yavaş Tek Bacak Step-Down veya Vücut Ağırlığı Split Squat",
-          prescription: "3 × 8–10 (3 sn yavaş iniş)",
+          name: "Kontrollü Eksantrik Step-Down (3 sn iniş, 10–15 cm)",
+          shortName: "Eksantrik Step-Down (10–15 cm)",
+          prescription: "2–3 set × 8–10 tekrar",
+          conditionBadge: "Sadece 8–14 Ocak ve ağrı <= 1/10 ise",
+          prescOptions: [
+            "2 × 8 tekrar (10 cm)",
+            "3 × 8 tekrar (10 cm)",
+            "3 × 10 tekrar (15 cm)",
+          ],
           detail:
-            "Diz kapağı 2. parmak hizasında, 3 saniyede yavaş eksantrik iniş (sıfır valgus).",
+            "10–15 cm basamaktan diz kapağı 2. parmak hizasında, 3 saniyede sessiz eksantrik iniş (sadece 8–14 Ocak ve ağrı <= 1/10 ise).",
         },
       ],
     },
@@ -332,9 +544,9 @@ export const EXAM_MAINTENANCE_PROTOCOL = {
 };
 
 export const RETURN_RAMP_NOTE = {
-  tag: "SINAV SONRASI İLK SALON HAFTASI",
-  title: "Dönüş Rampa Haftası Notu",
-  text: "2 haftalık sınav arası sonrası ilk hafta: mevcut ağırlıkların %80–85'i ile 2–3 temiz idman + 10–15 dk 8.5 km/s akıcı koşu. 2. haftada %100 kilolara ve Faz 3A hızlanmasına (9.0–9.5 km/s) geç.",
+  tag: "15 OCAK DÖNÜŞÜ · İLK SALON HAFTASI (%85 RAMPA)",
+  title: "15 Ocak Dönüş Rampa Haftası Notu",
+  text: "2 haftalık sınav arası (1–14 Ocak) sonrası 15 Ocak ilk salon haftası: mevcut ağırlıkların %80–85'i ile 2–3 temiz idman + 10–15 dk 8.5 km/s akıcı koşu. 2. haftada %100 kilolara ve Faz 3A hızlanmasına (9.0–9.5 km/s) geç.",
 };
 
 // Backward-compatible alias for tests & legacy imports
@@ -345,6 +557,8 @@ export const LSI_TEST_EXERCISES = [
     id: "uni_leg_curl",
     name: "Tek Bacak Leg Curl",
     muscle: "Hamstring (Greft)",
+    clinicalNote:
+      "Oturarak orta açı eşitlendi — derin fleksiyon (>90°) ve eksantrik Nordic takibi devam.",
   },
   {
     id: "uni_leg_extension",
@@ -362,14 +576,20 @@ export const CLINICAL_MILESTONES = [
   {
     id: "iso_6m_lsi85",
     title: "6. Ay Ara Kontrol (Ocak Sonu – Şubat Başı 2027)",
-    target: "İlk İzokinetik Test · Hedef ≥ %85 LSI + H/Q",
-    desc: "6. ay ara izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlandığında Faz 3B kilidi açılır.",
+    target: "Quad LSI >= %85 & >= 2.5 Nm/kg · 0 Şişlik · Ağrı <= 1/10 · IKDC >= 70",
+    desc: "6. ay izokinetik kuadriseps LSI >= %85 (>= 2.5 Nm/kg), sıfır efüzyon, ağrı <= 1/10 ve IKDC >= 70 sağlandığında Faz 3B (Saha, Pliometri, Yavaşlama & COD) kilidi açılır.",
+  },
+  {
+    id: "rtt_4a_lsi90",
+    title: "Faz 4A — RTT Antrenmana Dönüş (Mart 2027 / ~8. Ay)",
+    target: "Q & H LSI >= %90 · SL-CMJ & Hop >= %90 · ACL-RSI >= 75",
+    desc: "Kademeli (temassız -> temaslı) en az 4–6 hafta tam takım antrenmanı sürecine giriş eşiği.",
   },
   {
     id: "iso_8m_final",
-    title: "8. Ay Final (Mart 2027)",
-    target: "Final İzokinetik + 4'lü Sıçrama · ≥ %90–95 LSI & H/Q > %60–65",
-    desc: "Final izokinetik kuvvet testi ve 4'lü tek bacak sıçrama bataryasıyla 4. Aşamaya (Sahaya Dönüş) tam geçiş onayı.",
+    title: "Faz 4B — RTC Rekabetçi Maça Dönüş (>= 9. Ay / Nisan Sonu – Mayıs 2027)",
+    target: ">= 9 Ay + LSI >= %90–95 + Quad >= 3.0 Nm/kg + H/Q >= 0.60 + Cerrah Onayı",
+    desc: "Biyolojik >= 9 ay tabanı, Q & H LSI >= %90–95, Quad >= 3.0 Nm/kg, H/Q >= 0.60, SL-CMJ & Drop Jump RSI >= %90, ACL-RSI >= 80, IKDC >= 85, 4–6 hf tam takım idmanı ve Ortopedi Cerrahı Onayı.",
   },
 ];
 
@@ -547,18 +767,19 @@ export const EXERCISES = {
     perLeg: true,
     fastFlow: true,
     alt: [
+      "Yüzüstü (Prone) Derin Fleksiyon Leg Curl (>90°)",
       "Seated Unilateral Leg Curl",
       "Lying Unilateral Leg Curl",
-      "2. Aşama: Nordic Hamstring Curl",
+      "Eksantrik / Asiste Nordic Hamstring Curl",
       "Bu hareketi çıkar",
     ],
     note: "Sağ ve sol bacak ayrı ayrı çalışılır; önce sağ bacakla girilir, sol bacak sağın çıkardığı kilo ve tekrarda kesilir. Açılış (eksantrik) fazı 3 saniyede yavaş ve kontrollü.",
   },
   ecc_step_down: {
-    name: "Eksantrik Step-Down (Basamaktan İniş)",
-    short: "Eksantrik Step-Down",
-    trHint: "20-25 cm Basamaktan 3 Saniyede Kontrollü Frenleme İnişi",
-    group: "Kuadriseps Frenleme Mekanizması",
+    name: "Kontrollü Eksantrik Step-Down (Basamaktan Frenleme İnişi)",
+    short: "Kontrollü Eksantrik Step-Down",
+    trHint: "10–25 cm Basamaktan 3 Saniyede Yokuş Frenleme Toleransı",
+    group: "Kuadriseps Frenleme & Yokuş Toleransı",
     category: "acl",
     rir: "RIR 2",
     tempo: "3 sn İniş - 1 sn Çıkış",
@@ -568,14 +789,15 @@ export const EXERCISES = {
     perLeg: true,
     fastFlow: true,
     alt: [
-      "Forward Heel-Tap Step-Down (20-25 cm)",
-      "3. Aşama: Single-Leg Hurdle Hop & Deceleration",
+      "Kontrollü Eksantrik Step-Down (10–15 cm · Ağrısız Aralık)",
+      "Forward Heel-Tap Step-Down (20–25 cm)",
+      "Faz 3B: Single-Leg Hurdle Hop & Deceleration",
       "Bu hareketi çıkar",
     ],
-    note: "Step tahtası üzerinde sağ ayakla durulur; sol topuk yere hafifçe değene kadar 3 saniyede inilir ve tekrar kalkılır. Sahadaki ani duruş (deceleration) mekaniğinin temelidir. Kutu (cm) alanına basamak yüksekliğini seç.",
+    note: "Step tahtası üzerinde sağ ayakla durulur; sol topuk yere hafifçe değene kadar 3 saniyede sessizce inilir ve kalkılır. Yokuş aşağı yürüyüş ve sahadaki ani frenleme (deceleration) toleransının temelidir. Kutu (cm) alanından basamak yüksekliğini (10–25 cm) seç.",
   },
   single_calf_raise: {
-    name: "Single-Leg Calf Raise (Ağırlıklı / Destekli)",
+    name: "Single-Leg Calf Raise (Ayakta Gastroknemius / Oturarak Soleus)",
     short: "Single-Leg Calf Raise",
     trHint: "Tek Ayak Parmak Ucu Yükselme (Kalf & Aşil)",
     group: "Gastrocnemius & Soleus",
@@ -585,11 +807,12 @@ export const EXERCISES = {
     perLeg: true,
     fastFlow: true,
     alt: [
+      "Ayakta Gastroknemius Calf Raise (Tek Bacak · Diz Düz)",
+      "Oturarak Soleus Calf Raise (Tek Bacak · Diz 90°)",
       "Dumbbell Single-Leg Calf Raise",
-      "Seated Calf Raise Machine (Unilateral)",
       "Bu hareketi çıkar",
     ],
-    note: "Önce sağ bacakla gir, sol bacağı sağın çıkardığı tekrarda kes. 17. haftadan itibaren vücut ağırlığı kolaylaştıysa eline dambıl alarak koşu ve sprint yaylanmasını güçlendir.",
+    note: "Önce sağ bacakla gir, sol bacağı sağın çıkardığı tekrarda kes. 15 Ocak sonrası Ayakta Gastroknemius (diz düz) ve Oturarak Soleus (diz 90° bükülü) olarak ayrı hedeflenir.",
   },
   wide_lat_pulldown: {
     name: "Wide-Grip Lat Pulldown",
@@ -819,36 +1042,179 @@ export const EXERCISES = {
   uni_leg_extension: {
     name: "Tek Bacak Leg Extension (Doktor Onaylı İzole Quad)",
     short: "Tek Bacak Leg Extension",
-    trHint: "Tek Bacak Ön Bacak Açış · Doktor Vurgulu Kuadriseps Kapatma",
+    trHint: "Tek Bacak Ön Bacak Açış · Patellofemoral Açı Kontrollü Kuadriseps",
     group: "Kuadriseps İzolasyon (Açık Zincir OKC)",
     category: "acl",
     rir: "RIR 1-2",
     tempo: "1 sn Tepe Tutuş - 3 sn İniş",
     perLeg: true,
     fastFlow: true,
+    angleModes: [
+      {
+        label: "90°–0° Tam Açıklık",
+        value: "Tek Bacak Leg Extension (Doktor Onaylı İzole Quad)",
+      },
+      {
+        label: "90°–40° Ağrısız Aralık",
+        value: "Modifiye Tek Bacak Leg Extension (90°–40° Ağrısız Aralık)",
+      },
+      {
+        label: "60°–70° İzometrik",
+        value: "Modifiye Tek Bacak Leg Extension (60°–70° İzometrik)",
+      },
+    ],
     alt: [
-      "Tek Bacak Leg Extension (90°–45° Kısıtlı Açı)",
+      "Modifiye Tek Bacak Leg Extension (90°–40° Ağrısız Aralık)",
+      "Modifiye Tek Bacak Leg Extension (60°–70° İzometrik)",
       "Tek Bacak Leg Extension (90°–0° Tam Açıklık)",
       "Bu hareketi çıkar",
     ],
-    note: "Doktor muayenesinde vurgulanan kuadriseps eksiğini kapatmak için haftada 2 gün (Salı & Cumartesi) kesinlikle TEK BACAK yapılır. Önce sağ bacak, sol aynı kilo/tekrarda kesilir. İlk 1–2 idmanda 90°–45° arası diz kapağı tepkisini gör; ağrı/batma yoksa tam açıklığa (90°–0°) geç. Tepede 1 sn sık, 3 sn yavaş indir.",
+    note: "Doktor muayenesinde vurgulanan kuadriseps eksiğini (%80 -> %90+ LSI) kapatmak için haftada 2 gün kesinlikle TEK BACAK yapılır. Diz önünde sürtünme/ağrılı ark hissedilirse mod seçiciden 90°–40° Ağrısız Aralık veya 60°–70° İzometrik tutuşa geç.",
   },
-  nordic_curl: {
-    name: "Eksantrik Nordic Hamstring Curl",
-    short: "Eksantrik Nordic Curl",
-    trHint: "Diz Üstü Kontrollü Öne Düşüş (veya Ağırlıklı Tek Bacak Köprü)",
-    group: "Hamstring Eksantrik Zırh (H/Q Oranı)",
+  mod_uni_leg_extension: {
+    name: "Modifiye Tek Bacak Leg Extension (90°–40° Ağrısız Aralık)",
+    short: "Modifiye Tek Bacak Leg Ext.",
+    trHint: "90°–40° Ağrısız Aralık veya 60°–70° İzometrik · Patellofemoral Koruma",
+    group: "Kuadriseps İzolasyon (Ağrılı Ark Modifikasyonu)",
     category: "acl",
-    rir: "RIR 2",
-    tempo: "Alabildiğince Yavaş İniş",
-    rest: "90",
+    rir: "RIR 1-2",
+    tempo: "1 sn Tutuş - 3 sn İniş",
+    perLeg: true,
+    fastFlow: true,
+    legacyId: "uni_leg_extension",
+    angleModes: [
+      {
+        label: "90°–40° Ağrısız Aralık",
+        value: "Modifiye Tek Bacak Leg Extension (90°–40° Ağrısız Aralık)",
+      },
+      {
+        label: "60°–70° İzometrik",
+        value: "Modifiye Tek Bacak Leg Extension (60°–70° İzometrik)",
+      },
+      {
+        label: "90°–0° Tam Açıklık",
+        value: "Tek Bacak Leg Extension (90°–0° Tam Açıklık)",
+      },
+    ],
     alt: [
-      "Bant Destekli Nordic Hamstring Curl",
-      "Ağırlıklı Tek Bacak Hamstring Sandalye Köprüsü (3 × 12)",
-      "Swiss Ball Hamstring Curl",
+      "Modifiye Tek Bacak Leg Extension (60°–70° İzometrik)",
+      "Tek Bacak Leg Extension (90°–0° Tam Açıklık)",
       "Bu hareketi çıkar",
     ],
-    note: "Dizlerin altında kalın matla, gövde kalçadan bükülmeden dümdüzken öne doğru olabildiğince yavaş eksantrik düş ve ellerinle yere tutunarak geri it. Aşırı zorlarsa alternatiften Ağırlıklı Tek Bacak Köprü seç.",
+    note: "Patellofemoral ağrılı ark modifikasyonu: 90°–40° ağrısız aralıkta kontrollü tekrarlarla veya diz önü hassasiyeti olan günlerde 60°–70° sabit açıda 30–45 sn ağır izometrik tutuşla kuadrisepsi eklemi tahriş etmeden yükle.",
+  },
+  prone_deep_leg_curl: {
+    name: "Yüzüstü (Prone) Derin Fleksiyon Leg Curl",
+    short: "Prone Derin Leg Curl",
+    trHint: "Yüzüstü >90° Derin Fleksiyon Hamstring Kapatma (Sağ Referanslı)",
+    group: "Hamstring Derin Açı (>90° Greft Hattı)",
+    category: "acl",
+    rir: "RIR 1-2",
+    tempo: "1 sn Tepe Sıkma - 3 sn İniş",
+    perLeg: true,
+    fastFlow: true,
+    legacyId: "uni_leg_curl",
+    alt: [
+      "Lying Unilateral Leg Curl (>90° Tepe Tutuşlu)",
+      "Ayakta Tek Bacak Derin Fleksiyon Leg Curl",
+      "Seated Unilateral Leg Curl",
+      "Bu hareketi çıkar",
+    ],
+    note: "Oturarak orta açı (%100 LSI) eşitlenmiş olsa da semitendinosus otogreftinin >90° derin diz fleksiyonundaki kuvvet açığını kapatmak için yüzüstü makinede kalçayı kaldırmadan topuğu kalçaya yaklaştırıp tepede 1 sn sık, 3 sn yavaş indir.",
+  },
+  nordic_curl: {
+    name: "Eksantrik / Asiste Nordic Hamstring Curl",
+    short: "Eksantrik / Asiste Nordic Curl",
+    trHint: "Bant Asiste veya Saf Eksantrik Öne Düşüş · Hamstring Eksantrik Zırhı",
+    group: "Hamstring Eksantrik Zırh (H/Q >= 0.60)",
+    category: "acl",
+    rir: "RIR 2",
+    tempo: "3–5 sn Yavaş Eksantrik İniş",
+    rest: "90",
+    alt: [
+      "Bant Asiste Nordic Hamstring Curl",
+      "Saf Eksantrik Nordic Hamstring Curl (4–5 sn İniş)",
+      "Uzun Kaldıraçlı Ağırlıklı Tek Bacak Köprü (3 × 10–12)",
+      "Bu hareketi çıkar",
+    ],
+    note: "Dizlerin altında kalın matla, gövde kalçadan kırılmadan dümdüzken bant asiste veya saf eksantrik olarak 3–5 saniyede yavaşça öne düş; ellerle yerden hafif destek alarak başlangıca dön.",
+  },
+  seated_soleus_calf: {
+    name: "Oturarak Soleus Calf Raise (Diz 90°)",
+    short: "Oturarak Soleus Calf Raise",
+    trHint: "Diz 90° Bükülü Tek Bacak Soleus & Aşil Yavaşlama Zırhı",
+    group: "Soleus & Aşil Tendonu (Koşu Frenleme)",
+    category: "acl",
+    rir: "RIR 1-2",
+    tempo: "2 sn Tepe - 3 sn İniş",
+    perLeg: true,
+    fastFlow: true,
+    legacyId: "single_calf_raise",
+    alt: [
+      "Seated Calf Raise Machine (Tek Bacak)",
+      "Diz Üstü Ağır Dambıl Oturarak Tek Bacak Calf Raise",
+      "İzometrik 30° Diz Bükülü Soleus Tutuşu (4 × 35 sn)",
+      "Bu hareketi çıkar",
+    ],
+    note: "Koşu ve ani yavaşlamada (deceleration) Aşil tendonuna ve kaval kemiği stabilitesine en büyük desteği diz bükülüyken çalışan Soleus kası verir. Tepede 2 sn tam sık, 3 sn kontrollü indir.",
+  },
+  standing_gastroc_calf: {
+    name: "Ayakta Gastroknemius Calf Raise (Diz Düz)",
+    short: "Ayakta Gastroknemius Calf",
+    trHint: "Diz Düz Tek Bacak Parmak Ucu Yükselme · İtki & Sprint Yaylanması",
+    group: "Gastroknemius & Aşil İtkisi",
+    category: "acl",
+    rir: "RIR 1-2",
+    tempo: "1 sn Tepe - 3 sn İniş",
+    perLeg: true,
+    fastFlow: true,
+    legacyId: "single_calf_raise",
+    alt: [
+      "Ayakta Dambıl Tek Bacak Calf Raise",
+      "Leg Press Üzerinde Diz Düz Tek Bacak Calf Press",
+      "Bu hareketi çıkar",
+    ],
+    note: "Diz tam ekstansiyonda (0° kilitli) yapılarak Gastroknemius başları hedeflenir. Aşil hassasiyeti varsa dip esnemeyi aşırı zorlamadan düz zemin hizasında kes.",
+  },
+  copenhagen_adductor: {
+    name: "Copenhagen Adductor (İzometrik / Kontrollü İç Bacak)",
+    short: "Copenhagen Adductor",
+    trHint: "Kısa veya Uzun Kaldıraç Yan Köprü · Güvenli Adductor & Pelvik Kilit",
+    group: "Adductor & Core (Makinesiz Güvenli İç Bacak)",
+    category: "acl",
+    rir: "İzometrik",
+    tempo: "20–35 sn Sabit Tutuş",
+    rest: "45",
+    unitLabel: "sn",
+    noRir: true,
+    bodyweight: true,
+    legacyId: "ball_squeeze_plank",
+    alt: [
+      "Kısa Kaldıraçlı Copenhagen Adductor (Diz Sehpada)",
+      "Uzun Kaldıraçlı Copenhagen Adductor (Ayak Bileği Sehpada)",
+      "İzometrik Top Sıkıştırma + Side Plank",
+      "Bu hareketi çıkar",
+    ],
+    note: "Yasaklı adductor makinesine girmeden kasık/iç bacak ve futbol pas/kesme stabilitesini zırhlayan altın standart hareket. Üst diz (kısa kaldıraç) veya ayak bileği (uzun kaldıraç) sehpa üzerinde gövdeyi düz çizgide sabit tut.",
+  },
+  hip_abd_sl_rdl: {
+    name: "Kalça Abdüksiyon / Tek Bacak RDL",
+    short: "Kalça Abd. / Tek Bacak RDL",
+    trHint: "Gluteus Medius Pelvik Kontrol & Tek Bacak Arka Zincir Dengesi",
+    group: "Gluteus Medius & Dinamik Valgus Kontrolü",
+    category: "acl",
+    rir: "RIR 2",
+    tempo: "3 sn Kontrollü",
+    perLeg: true,
+    fastFlow: true,
+    legacyId: "hip_abductor",
+    alt: [
+      "Destekli Tek Bacak RDL (Contralateral Dambıl)",
+      "Kablo / Bant Ayakta Kalça Abdüksiyonu",
+      "Hip Abductor Machine",
+      "Bu hareketi çıkar",
+    ],
+    note: "Tek ayak üzerinde pelvisi yere paralel kilitleyerek hem Gluteus Medius'u hem arka zincir propriyosepsiyonunu aynı anda çalıştırır. Diz kapağı 2. parmak hizasından asla içe kaçmaz.",
   },
   barbell_box_squat: {
     name: "Barbell Back Squat (0°–90° Kontrollü)",
@@ -1047,12 +1413,27 @@ export const DAYS = [
       ["seated_lat_raise", 4, 12, 15],
       ["rope_pushdown", 4, 8, 10],
     ],
-    // Stage 2+ (Week 7+ · Post-Op 17+)
+    // Stage 2+ (Weeks 7–12 · Post-Op 18–23)
     stage2Rows: [
       ["uni_leg_press", 4, 8, 10],
       ["bulgarian_split_squat", 3, 8, 10],
       ["uni_leg_extension", 3, 10, 12],
       ["hip_abductor", 3, 15, 15],
+      ["incline_db_press", 4, 6, 8],
+      ["cable_cross_fly", 3, 12, 15],
+      ["seated_ohp", 4, 8, 10],
+      ["seated_lat_raise", 4, 12, 15],
+      ["rope_pushdown", 4, 8, 10],
+    ],
+    // 15 Ocak Rampa %85 & Sonrası (Week 13+ · Post-Op 24+)
+    stage3Focus:
+      "15 Ocak+ Salon Kuvvet: Ağır Tek Bacak Leg Press, Bulgarian Split Squat, Modifiye Tek Bacak Leg Extension (90°–40° / 60°–70° İzometrik), Kalça Abdüksiyon / Tek Bacak RDL, Ayakta Gastroknemius Calf + Üst İtiş + Koşu.",
+    stage3Rows: [
+      ["uni_leg_press", 4, 6, 8],
+      ["bulgarian_split_squat", 3, 6, 8],
+      ["mod_uni_leg_extension", 3, 8, 10],
+      ["hip_abd_sl_rdl", 3, 10, 12],
+      ["standing_gastroc_calf", 3, 10, 12],
       ["incline_db_press", 4, 6, 8],
       ["cable_cross_fly", 3, 12, 15],
       ["seated_ohp", 4, 8, 10],
@@ -1068,6 +1449,8 @@ export const DAYS = [
       "ACL koruyucu arka bacak/kalça inşası (H/Q oranı) + Sırt, Arka Omuz ve Biceps hipertrofisi.",
     stage2Focus:
       "Salon Kuvvet: Ağır RDL, Unilateral Leg Curl, Eksantrik Nordic Curl, Ağırlıklı Kalf (+ opsiyonel yüksek eğimli koşu bandı yürüyüşü/geri yürüyüş) + Üst Çekiş hipertrofisi.",
+    stage3Focus:
+      "15 Ocak+ Arka Zincir & Aşil Zırhı: Ağır RDL, Yüzüstü (Prone) Derin Fleksiyon Leg Curl (>90°), Eksantrik / Asiste Nordic Curl, Oturarak Soleus Calf Raise (Diz 90°) + Üst Çekiş hipertrofisi.",
     duration: "75-85 dk",
     // Stage 1 (Weeks 1–6 · Post-Op 11–16)
     rows: [
@@ -1081,12 +1464,24 @@ export const DAYS = [
       ["reverse_pec_deck", 3, 12, 15],
       ["preacher_curl", 4, 8, 10],
     ],
-    // Stage 2+ (Week 7+ · Post-Op 17+)
+    // Stage 2+ (Weeks 7–12 · Post-Op 18–23)
     stage2Rows: [
       ["db_rdl", 4, 8, 10],
       ["uni_leg_curl", 4, 10, 12],
       ["nordic_curl", 3, 6, 8],
       ["single_calf_raise", 4, 12, 15],
+      ["wide_lat_pulldown", 4, 8, 10],
+      ["supported_row", 4, 10, 12],
+      ["rope_pullover", 3, 12, 15],
+      ["reverse_pec_deck", 3, 12, 15],
+      ["preacher_curl", 4, 8, 10],
+    ],
+    // 15 Ocak Rampa %85 & Sonrası (Week 13+ · Post-Op 24+)
+    stage3Rows: [
+      ["db_rdl", 4, 6, 8],
+      ["prone_deep_leg_curl", 4, 8, 10],
+      ["nordic_curl", 3, 6, 8],
+      ["seated_soleus_calf", 4, 12, 15],
       ["wide_lat_pulldown", 4, 8, 10],
       ["supported_row", 4, 10, 12],
       ["rope_pullover", 3, 12, 15],
@@ -1102,6 +1497,8 @@ export const DAYS = [
       "Alt ekstremite kombine kuvvet-denge drilleri + tüm üst gövde kaslarına 2./3. frekans hipertrofi vuruşu.",
     stage2Focus:
       "Salon Kuvvet & Pliometrik: Barbell Box Squat (0°–90°), 2. frekans Tek Bacak Leg Extension, ağırlıksız Drop Land + Çift Bacak Pogo, Step-Down + Tam Üst Gövde + Koşu Bandı (Saha drilleri aşağıda ayrı kartta).",
+    stage3Focus:
+      "15 Ocak+ Simetri & Frenleme: Barbell Box Squat, 2. frekans Modifiye Tek Bacak Leg Extension, Kontrollü Eksantrik Step-Down, Drop Land, Copenhagen Adductor + Tam Üst Gövde + Koşu.",
     duration: "75-85 dk",
     // Stage 1 (Weeks 1–6 · Post-Op 11–16)
     rows: [
@@ -1114,7 +1511,7 @@ export const DAYS = [
       ["cable_lat_raise", 3, 12, 15],
       ["arm_superset", 3, 10, 12],
     ],
-    // Stage 2+ (Week 7+ · Post-Op 17+)
+    // Stage 2+ (Weeks 7–12 · Post-Op 18–23)
     stage2Rows: [
       ["barbell_box_squat", 4, 8, 10],
       ["uni_leg_extension", 3, 10, 12],
@@ -1126,18 +1523,32 @@ export const DAYS = [
       ["cable_lat_raise", 3, 12, 15],
       ["arm_superset", 3, 10, 12],
     ],
+    // 15 Ocak Rampa %85 & Sonrası (Week 13+ · Post-Op 24+)
+    stage3Rows: [
+      ["barbell_box_squat", 4, 6, 8],
+      ["mod_uni_leg_extension", 3, 8, 10],
+      ["drop_land", 3, 6, 8],
+      ["ecc_step_down", 3, 8, 10],
+      ["copenhagen_adductor", 3, 25, 30],
+      ["flat_chest_press", 3, 8, 10],
+      ["close_pulldown", 3, 8, 10],
+      ["cable_lat_raise", 3, 12, 15],
+      ["arm_superset", 3, 10, 12],
+    ],
   },
 ];
 
 export function getDayRows(week, day) {
   const w = Number(week) || 1;
   const d = DAYS[day] || DAYS[0];
+  if (w >= JAN15_RAMP_WEEK && d.stage3Rows) return d.stage3Rows;
   return w >= STAGE2_UPGRADE_WEEK && d.stage2Rows ? d.stage2Rows : d.rows;
 }
 
 export function getDayFocus(week, day) {
   const w = Number(week) || 1;
   const d = DAYS[day] || DAYS[0];
+  if (w >= JAN15_RAMP_WEEK && d.stage3Focus) return d.stage3Focus;
   return w >= STAGE2_UPGRADE_WEEK && d.stage2Focus ? d.stage2Focus : d.focus;
 }
 
@@ -1261,73 +1672,74 @@ export const STAGES = [
     minWeek: 9,
     maxWeek: 19,
     programRange: "Program 9–19. Hafta",
-    postOpRange: "Post-Op 20–30. Hafta · Aralık Sonu – Şubat Sonu 2027 (5–7. Ay)",
+    postOpRange: "Post-Op 20–30. Hafta · 5–7,5. Ay (Kriter Kilidi Esaslı)",
     title:
-      "3. Aşama: Faz 3A (Aktif) & Faz 3B (Kilitli · 6. Ay İzokinetik Sonrası)",
-    goal: "Klinik güvenlik sırasına göre iki alt faz: Faz 3A'da (Post-Op 20–25. hf) salonda 6–8 / 8–10 tekrar kuvvet geçişi, Faz 3A koşu bandı vitesi ve düşük-orta tempo dışarıda driller; 6. ay izokinetik ≥ %85 LSI sonrası açılan Faz 3B'de tek bacak engelli sıçramalar, 90°/120° kesmeler ve şut.",
+      "3. Aşama: Faz 3A (Aktif Kuvvet & Koşu) & Faz 3B (Saha, Pliometri, Yavaşlama & COD)",
+    goal: "Takvim değil objektif kriter kilidi esaslı ilerleme: Faz 3A koşu eşikleri (18.5 dk kesintisiz & 4×4 dk hız) tamamlandı; kuadriseps simetrisi (%80 -> >= %85 LSI & >= 2.5 Nm/kg), derin hamstring (>90°) ve Soleus/Aşil kapasitesini tamamlayıp Faz 3B saha/pliometri fazını açmak.",
     nextMilestone:
-      "Faz 3B (90°/120° kesmeler, şut ve tek bacak sıçramalar) ile final izokinetik/sıçrama testleri (>= %90 LSI, H/Q > %60-65) tamamlandığında Program 20. Haftada / Post-Op 8. Ayda (Mart 2027) 4. Aşamaya (Sahaya Dönüş) geçilir.",
-    alertOnWeeks: [9, 10, 14, 15, 19],
+      "6. ay İzokinetik Kuadriseps LSI >= %85 (ve >= 2.5 Nm/kg), 0 şişlik, ağrı <= 1/10 ve IKDC >= 70 sağlandığında Faz 3B açılır; Q & H LSI >= %90, SL-CMJ & Hop >= %90 ve ACL-RSI >= 75 ile Faz 4A — RTT (Mart 2027 / ~8. Ay Antrenmana Dönüş) başlar.",
+    alertOnWeeks: [9, 12, 13, 14, 15, 19],
     weekAlerts: {
-      9: "FAZ 3A AKTİF (Program 9. Hf · Post-Op 20. Hf): Seviye 5 tamam! Salonda alt vücut ana hareketleri 6–8 / 8–10 tekrar bandına çekiliyor; Koşu Bandı Faz 3A vitesi ve Dışarıda / Saha Drilleri (düşük-orta tempo) açık. Faz 3B (90°/120° kesme & şut) 6. ay izokinetik ≥ %85 LSI onayıyla açılacak.",
-      10: "FAZ 3A DEVAM (Program 10. Hf · Post-Op 21. Hf): Salonda 6–8 tekrar RIR 1–2 kuvvet progresyonu + Koşu Bandı 15–18 dk kesintisiz veya 4 × 4 dk 9.0–9.5 km/s hedefi.",
-      14: "6. AY İZOKİNETİK ÖNCESİ KONTROL (Program 14. Hf · Post-Op 25. Hf): Salon 8–10RM LSI ön testini güncelle; ağrısız/şişliksiz Faz 3A sonrası 6. ay izokinetik ölçümüne hazırlan.",
-      15: "FAZ 3B KİLİT EŞİĞİ (Program 15. Hf · Post-Op 26. Hf / 6. Ay): 6. ay izokinetik testte ≥ %85 LSI + H/Q onayı alındıysa Faz 3B (Single-Leg Hurdle Hops, 90°/120° kesmeler, şut) kilidini aç!",
-      19: "FİNAL RTS HAZIRLIK HAFTASI (Program 19. Hf · Post-Op 30. Hf): Gelecek hafta Program 20. Hafta (Mart 2027 · Post-Op ~8. Ay) — final izokinetik ve 4'lü sıçrama bataryasıyla 4. Aşamaya geçiş!",
+      9: "FAZ 3A AKTİF (Program 9. Hf · Post-Op 20. Hf): Salonda alt vücut ana hareketleri 6–8 / 8–10 tekrar bandında; Faz 3A koşu ve düşük-orta tempo saha drilleri açık.",
+      12: "SINAV ARASI — EVDE BAKIM (1–14 Ocak): Haftada 3–4 gün 15–20 dk Evde Bakım protokolüyle kuadriseps, uzun kaldıraç hamstring, Copenhagen adductor ve Aşil tendonunu koru.",
+      13: "15 OCAK SALON DÖNÜŞÜ (%85 RAMPA): İlk salon haftasında ağırlıkların %80–85'i ile Modifiye Leg Extension, Prone Derin Leg Curl, Soleus/Gastroc Calf ve Copenhagen bloğunu temiz uygula.",
+      14: "6. AY İZOKİNETİK HAZIRLIK (Post-Op 25. Hf): Max 8–10RM LSI ön testini yüksek tempolu koşudan ayrı günde doğrula; 6. ay izokinetik ölçümüne (>= %85 LSI & >= 2.5 Nm/kg) hazırlan.",
+      15: "FAZ 3B KİLİT EŞİĞİ (6. Ay): İzokinetik Quad LSI >= %85 (>= 2.5 Nm/kg), 0 şişlik, ağrı <= 1/10 ve IKDC >= 70 doğrulandıysa Faz 3B (4 basamaklı pliometri, yavaşlama & 45°–120° COD) kilidini aç.",
+      19: "FAZ 4A (RTT) ÖNCESİ KONTROL (Post-Op 30. Hf): Antrenmana dönüş (Mart 2027 / ~8. Ay) için Q & H LSI >= %90, SL-CMJ & Hop >= %90 ve ACL-RSI >= 75 kriterlerini doğrula.",
     },
     criteriaTitle:
-      "3. Aşama Alt Fazlar & Kilometre Taşları (Faz 3A Aktif → Faz 3B Kilitli)",
+      "3. Aşama Kriter Kilitli Alt Fazlar (Faz 3A Aktif -> Faz 3B 6–7,5. Ay)",
     criteriaNote:
-      "Salon kuvvet günleri (makine/serbest ağırlık + koşu bandı) ile Dışarıda / Saha Drilleri (FIFA 15×12m) ayrı takip edilir.",
+      "Faz geçişleri yalnızca takvimle değil objektif kuvvet (Nm/kg & LSI), efüzyon ve IKDC kriterleriyle açılır.",
     subPhases: [
       {
         code: "3A",
         status: "active",
         badge: "FAZ 3A — AKTİF",
-        window: "Aralık Sonu – Ocak · Program 9–14. Hafta · Post-Op 20–25. Hafta",
+        window: "5–6. Ay · Program 9–14. Hafta · Post-Op 20–25. Hafta",
         summary:
-          "Salonda 6–8 / 8–10 tekrar kuvvet geçişi (salon uyumlu makine ve serbest ağırlık), Faz 3A koşu bandı vitesi (%1 eğim) ve dışarıda düşük-orta tempolu çok yönlü/topla driller.",
+          "Tamamlanan Faz 3A koşu eşikleri, 1–14 Ocak sınav arası doku koruma, 15 Ocak %85 rampa dönüşü ve patellofemoral / derin hamstring (>90°) / Soleus-Gastroc salon optimizasyonu.",
         tracks: [
           {
-            label: "Salon Kuvvet (6–8 Tekrar Geçişi)",
+            label: "Salon Kuvvet & Açı Optimizasyonu",
             detail:
-              "RDL, Barbell Box Squat, Ağır Tek Bacak Leg Press, Unilateral Leg Curl, Tek Bacak Leg Extension (RIR 1–2 ile 6–8 / 8–10 tekrar), kontrollü Walking Lunge / Bulgarian Split Squat, Nordic Curl, çift bacak pogo, ağırlıksız drop-land ve opsiyonel yüksek eğimli koşu bandı yürüyüşü/geri yürüyüş.",
+              "Modifiye Tek Bacak Leg Extension (90°–40° ağrısız aralık / 60°–70° izometrik), Yüzüstü (Prone) Derin Fleksiyon Leg Curl (>90°), Eksantrik/Asiste Nordic, Kontrollü Eksantrik Step-Down, Oturarak Soleus + Ayakta Gastroknemius Calf, Copenhagen Adductor ve Kalça Abdüksiyon / Tek Bacak RDL.",
           },
           {
-            label: "Koşu Bandı (Faz 3A Vitesi · %1 Eğim)",
+            label: "Tamamlanan Faz 3A Koşu Eşikleri (%1 Eğim)",
             detail:
-              "Seviye 5 tamamlandığı için yeni hedefler: Kesintisiz 15–18 dk (8.5 km/s) VEYA hız artışı (4 × 4 dk 9.0–9.5 km/s / 90 sn 5.5 km/s yürüyüş).",
+              "18.5 dk kesintisiz koşu (8.5–9.0 km/s) ve 4×4 dk hız bloğu (9.5–10.0 km/s) baz eşikleri tamamlandı.",
           },
           {
             label: "Dışarıda / Saha (Düşük-Orta Tempo)",
             detail:
-              "Geniş kavisli Figure-of-8, kontrollü Lateral Shuffle, planlı yumuşak 45° dönüşler, çabuk ayak merdiven, sabit/hafif hareketli topa ayak içi pas ve geniş slalom.",
+              "Geniş kavisli Figure-of-8, kontrollü Lateral Shuffle, planlı yumuşak 45° dönüşler, çabuk ayak merdiven ve sabit/hafif hareketli topa ayak içi pas.",
           },
         ],
         criteria: [
           {
-            id: "s3a_gym_strength",
-            name: "Faz 3A Salon Kuvvet: 6–8 / 8–10 Tekrar Geçişi (Salon Uyumlu)",
-            target: "RIR 1–2 · Valgussuz",
-            desc: "RDL, Box Squat, Tek Bacak Leg Press, Unilateral Leg Curl, Tek Bacak Leg Extension, Bulgarian Split Squat / Walking Lunge, Nordic Curl, çift bacak pogo ve ağırlıksız drop-land.",
-          },
-          {
             id: "run_3a_cont",
-            name: "Faz 3A Koşu Bandı: Kesintisiz 15–18 dk Jog (8.5 km/s, %1 eğim)",
-            target: "15–18 dk kesintisiz",
-            desc: "Seviye 5 sonrası kesintisiz 8.5 km/s dayanıklılık hedefi (ertesi sabah sıfır şişlik/tutukluk).",
+            name: "Faz 3A Koşu Eşiği 1: 18.5 dk Kesintisiz Koşu (8.5–9.0 km/s, %1 eğim)",
+            target: "Tamamlandı (Baz Veri)",
+            desc: "Sıfır şişlik ve akıcı kadansla tamamlanan 18.5 dk kesintisiz doğrusal koşu eşiği.",
           },
           {
             id: "run_3a_speed",
-            name: "Faz 3A Koşu Bandı: Hız Artışı — 4 × 4 dk (9.0–9.5 km/s) / 90 sn yürüyüş",
-            target: "4 × 4 dk · %1 eğim",
-            desc: "9.0–9.5 km/s yüksek kadans interval ve 90 sn 5.5 km/s yürüyüş toparlanması.",
+            name: "Faz 3A Koşu Eşiği 2: 4×4 dk Hız Bloğu (9.5–10.0 km/s, %1 eğim)",
+            target: "Tamamlandı (Baz Veri)",
+            desc: "9.5–10.0 km/s hız bandında 4×4 dk interval koşu kapasitesi baz eşiği.",
+          },
+          {
+            id: "s3a_gym_strength",
+            name: "Faz 3A Salon Kuvvet: Kuadriseps (%80 -> %85+), Derin Hamstring (>90°) & Soleus",
+            target: "6–10 Tekrar · RIR 1–2",
+            desc: "Modifiye Leg Extension, Prone Derin Leg Curl, Nordic Curl, Box Squat, RDL, Step-Down ve Copenhagen Adductor progresyonu.",
           },
           {
             id: "s3a_outdoor_drills",
-            name: "Faz 3A Dışarıda / Saha (Düşük-Orta Tempo): Figure-of-8, Lateral Shuffle, 45° & Pas",
+            name: "Faz 3A Saha (Düşük-Orta Tempo): Figure-of-8, Lateral Shuffle, Planlı 45° & Pas",
             target: "Salondan bağımsız · 3–4 set",
-            desc: "Geniş kavisli Figure-of-8, kontrollü Lateral Shuffle, planlı yumuşak 45° dönüşler, çabuk ayak merdiven, sabit/hafif hareketli ayak içi pas ve geniş slalom.",
+            desc: "Keskin 90°–120° kesme olmadan düşük-orta tempolu çok yönlü ayak işi ve topla pas/slalom.",
           },
         ],
       },
@@ -1336,46 +1748,56 @@ export const STAGES = [
         status: "locked",
         unlockCriterionId: "iso_6m_lsi85",
         badge: "FAZ 3B — KİLİTLİ",
-        window: "Ocak Sonu – Şubat · Program 15–19. Hafta · Post-Op 26–30. Hafta",
+        window: "6–7,5. Ay · Program 15–19. Hafta · Post-Op 26–31. Hafta",
         unlockNote:
-          "6. ay izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama şartı.",
+          "Kilit açma kriteri: 6. ay İzokinetik Kuadriseps LSI >= %85 (ve >= 2.5 Nm/kg), 0 şişlik, ağrı <= 1/10, IKDC >= 70.",
         summary:
-          "6. Ay İzokinetik Test ≥ %85 LSI sonrası açılır: tek bacak engelli sıçramalar, keskin 90°/120° yön değiştirmeler, ani frenlemeler ve şut/vole.",
+          "Saha, Pliometri, Yavaşlama & COD fazı: 4 basamaklı pliometri progresyonu, yüksek hızlı frenleme (deceleration), 45°–120° planlı/reaktif COD ve topla bireysel teknik.",
         tracks: [
           {
-            label: "Salon & Pliometrik",
+            label: "4 Basamaklı Pliometri Progresyonu",
             detail:
-              "Single-Leg Hurdle Hops (tek bacak engelli sıçramalar) ve 4'lü tek bacak sıçrama bataryası (Single, Triple, Crossover, 6m Timed) hazırlığı.",
+              "1) Yumuşak İniş (Landing) -> 2) Çift Bacak Sıçrama -> 3) Tek Bacak Dikey / SL-CMJ -> 4) Reaktif Drop Jump RSI.",
           },
           {
-            label: "Dışarıda / Saha (Yüksek Tempo)",
+            label: "Yavaşlama (Frenleme) & 45°–120° COD",
             detail:
-              "Keskin 90° ve 120° yön değiştirmeler, ani frenlemeler, ayak üstü uzun pas, vole ve şut drilleri.",
+              "Kontrollü yüksek hızlı frenleme mekaniği, 45°–120° planlı yön değiştirmelerden reaktif (görsel uyaranlı) COD drillerine geçiş.",
+          },
+          {
+            label: "Topla Bireysel Teknik (9 Numara)",
+            detail:
+              "Ayak üstü uzun pas, hareketli kontrol, vole dokunuşları ve kademeli şiddette şut progresyonu.",
           },
         ],
         criteria: [
           {
             id: "iso_6m_lsi85",
-            name: "KİLİT AÇMA: 6. Ay Ara İzokinetik Test (Ocak Sonu – Şubat Başı 2027)",
-            target: "≥ %85 LSI + H/Q kontrolü",
-            desc: "6. ay izokinetik ölçümde ≥ %85 LSI ve ağrısız/şişliksiz Faz 3A tamamlama onayı alındığında Faz 3B açılır.",
+            name: "KİLİT AÇMA: 6. Ay İzokinetik Quad LSI >= %85 (& >= 2.5 Nm/kg) · 0 Şişlik · Ağrı <= 1/10 · IKDC >= 70",
+            target: "LSI >= %85 · >= 2.5 Nm/kg · IKDC >= 70",
+            desc: "6. ay klinik izokinetik ölçüm ve eklem sakinliği doğrulandığında Faz 3B kilidi açılır.",
           },
           {
             id: "s3b_plyo_hops",
-            name: "Faz 3B Pliometrik: Single-Leg Hurdle Hops & 4'lü Tek Bacak Sıçrama Hazırlığı",
-            target: "Sıfır valgus · Kontrollü iniş",
-            desc: "Tek bacak engelli sıçramalar ve 8. ay 4'lü sıçrama bataryası hazırlığı.",
+            name: "4 Basamaklı Pliometri: İniş -> Çift Bacak -> Tek Bacak Dikey (SL-CMJ) -> Reaktif Drop Jump RSI",
+            target: "Sıfır valgus · Reaktif RSI",
+            desc: "Dört kademeli dikey ve reaktif güç progresyonunun ağrısız/şişliksiz tamamlanması.",
+          },
+          {
+            id: "s3b_decel_cod",
+            name: "Yavaşlama / Frenleme & 45°–120° Planlı ve Reaktif COD",
+            target: "Simetrik frenleme · %75–90 tempo",
+            desc: "Çok adımlı ve ani yavaşlama ile 45°–120° planlı ve reaktif yön değiştirme drilleri.",
           },
           {
             id: "s3b_cuts_shooting",
-            name: "Faz 3B Saha (Yüksek Tempo): 90°/120° Kesmeler, Ani Frenleme, Uzun Pas, Vole & Şut",
-            target: "3–4 set · Sağ/Sol Dengeli",
-            desc: "Keskin 90° ve 120° yön değiştirmeler, ani frenlemeler, ayak üstü uzun pas, vole ve şut drilleri.",
+            name: "Topla Bireysel Teknik: Uzun Pas, Vole & Kademeli Şut Progresyonu",
+            target: "Sağ/Sol Dengeli · Sıfır Efüzyon",
+            desc: "Bireysel santrfor top tekniği, dönüşlü bitiriş hazırlığı ve ertesi sabah sıfır eklem tepkisi.",
           },
         ],
       },
     ],
-    // Flattened criteria for progress counter compatibility
     get criteria() {
       return this.subPhases.flatMap((sp) => sp.criteria);
     },
@@ -1385,59 +1807,133 @@ export const STAGES = [
     minWeek: 20,
     maxWeek: 52,
     programRange: "Program 20+ Hafta",
-    postOpRange: "Post-Op ~31–32+ Hafta / 8. Ay · Mart 2027 (Sahaya Dönüş)",
+    postOpRange: "Post-Op ~8. Ay (RTT · Mart 2027) -> >= 9. Ay (RTC · Nisan Sonu – Mayıs 2027)",
     title:
-      "4. Aşama: Mart 2027 Sahaya Dönüş, Reaktif Santrfor Drilleri ve RTS Bataryası",
-    goal: "Reaktif (Open Skill) 10-25m patlayıcı sprintler, sırtı dönük top alıp keskin dönüşle şut, 1v1 hücum ve 5'li Taburculuk Test Bataryasını (LSI ≥ %90–95, H/Q > %60–65) geçmek.",
+      "4. Aşama: Faz 4A — RTT (Antrenmana Dönüş) & Faz 4B — RTC (Rekabetçi Maça Dönüş)",
+    goal: "Spora dönüşü iki ayrı güvenlik kapısına bölmek: ~8. ayda (Mart 2027) objektif %90 LSI kriterleriyle kademeli takım antrenmanına (Faz 4A — RTT) başlamak; biyolojik >= 9 ay tabanı, >= 3.0 Nm/kg kuadriseps, 4–6 hafta tam takım idmanı ve cerrah onayıyla rekabetçi maça (Faz 4B — RTC) çıkmak.",
     nextMilestone:
-      "Program 20. Hafta / Post-Op 8. Ay (Mart 2027): Final izokinetik + 4'lü sıçrama bataryası (≥ %90–95 LSI, H/Q > %60–65) ve biyolojik olgunlaşma (8–9. ay) onayıyla kontrollü saha ve takım idmanlarına tam geçiş.",
-    alertOnWeeks: [20, 21],
+      "Faz 4A (RTT · Mart 2027 / ~8. Ay) için Q & H LSI >= %90, SL-CMJ & Hop >= %90 ve ACL-RSI >= 75; Faz 4B (RTC · >= 9. Ay / Nisan Sonu – Mayıs 2027) için >= 9 ay biyolojik taban + Quad >= 3.0 Nm/kg + H/Q >= 0.60 + 4–6 hafta tam takım idmanı + Ortopedi Cerrahı Onayı zorunludur.",
+    alertOnWeeks: [20, 21, 27],
     weekAlerts: {
-      20: "YENİ AŞAMA BAŞLANGICI (Program 20. Hf · Mart 2027 · Post-Op ~8. Ay): Reaktif (Open Skill) santrfor drilleri, 10–25m sprintler, Star Run, T-Testi ve 5-0-5 çeviklik fazı aktif!",
-      21: "POST-OP 32. HAFTA (8. Ay Final Hedefi): Takım idmanlarına tam geçiş için aşağıdaki Final İzokinetik + 4'lü Sıçrama Bataryasını (≥ %90–95 LSI, H/Q > %60–65) doğrula!",
+      20: "FAZ 4A — RTT PENCERESİ (Mart 2027 · ~8. Ay): Q & H LSI >= %90, SL-CMJ & Hop >= %90 ve ACL-RSI >= 75 sağlandıysa temassız takım idmanlarına kademeli geçiş!",
+      21: "TAKIM ADAPTASYON BLOĞU (Post-Op 32. Hf): Rekabetçi maç (Faz 4B — RTC) öncesi en az 4–6 hafta kademeli (temassız -> kontrollü temas -> tam temas) takım antrenmanı biriktir.",
+      27: "FAZ 4B — RTC BİYOLOJİK EŞİĞİ (>= 9. Ay · Nisan Sonu – Mayıs 2027): >= 9 ay tabanı, LSI >= %90–95, Quad >= 3.0 Nm/kg, H/Q >= 0.60, ACL-RSI >= 80, IKDC >= 85 ve Ortopedi Cerrahı Onayı ile maça dönüş!",
     },
     criteriaTitle:
-      "4. Aşama: Spora ve Performansa Dönüş (RTS / RTP) Final Test Bataryası",
+      "4. Aşama Kriter Kilitli Sahaya Dönüş Kapıları (Faz 4A RTT -> Faz 4B RTC)",
     criteriaNote:
-      "Test kriterlerini (≥ %90–95 LSI, H/Q > %60–65) ve biyolojik süreyi (8–9 ay) birlikte karşılayan sporcularda yeniden yaralanma oranı %38,2'den %5,6'ya düşmektedir.",
-    criteria: [
+      "9. aydan önce rekabetçi maça dönmeme kuralı greft ligamentizasyonu ve yeniden kopma riskini minimize etmek için biyolojik tabandır.",
+    subPhases: [
       {
-        id: "iso_8m_final",
-        name: "8. Ay Final İzokinetik + 4'lü Sıçrama Bataryası (Mart 2027)",
-        target: "≥ %90–95 LSI · H/Q > %60–65",
-        desc: "Final izokinetik ölçüm (60°, 180°, 300°/sn) ve 4'lü tek bacak sıçrama bataryasının birlikte doğrulanması.",
+        code: "4A",
+        status: "locked",
+        unlockCriterionId: "rtt_4a_lsi90",
+        unlockedBadge: "FAZ 4A — RTT AÇIK ✓",
+        badge: "FAZ 4A — RTT (ANTRENMANA DÖNÜŞ)",
+        window: "Hedef Pencere: Mart 2027 / ~8. Ay (Program 20–26. Hafta)",
+        unlockNote:
+          "Kriter: Q & H LSI >= %90, SL-CMJ & Hop LSI >= %90, ACL-RSI >= 75. En az 4–6 hafta kademeli (temassız -> temaslı) tam takım antrenmanı şartı.",
+        summary:
+          "Bireysel rehabilitasyondan takım ortamına kontrollü geçiş: önce temassız taktik/pas drilleri, ardından dar alan kontrollü temas ve tam takım antrenmanı.",
+        tracks: [
+          {
+            label: "Kuvvet & Reaktif Sıçrama Kapısı",
+            detail:
+              "Kuadriseps ve Hamstring İzokinetik LSI >= %90, Tek Bacak Dikey Sıçrama (SL-CMJ) ve Yatay Hop Bataryası LSI >= %90.",
+          },
+          {
+            label: "Psikolojik Eşik & Kademeli Takım Süreci",
+            detail:
+              "ACL-RSI >= 75 ile en az 4–6 hafta boyunca temassız -> yarı temaslı -> tam temaslı takım antrenmanı yük birikimi.",
+          },
+        ],
+        criteria: [
+          {
+            id: "rtt_4a_lsi90",
+            name: "KİLİT AÇMA (RTT): Kuadriseps & Hamstring İzokinetik LSI >= %90",
+            target: "Q & H LSI >= %90",
+            desc: "Her iki kas grubunda da sağlam bacağın en az %90 tork kapasitesine ulaşılması.",
+          },
+          {
+            id: "rts_hop_battery",
+            name: "Dikey & Yatay Güç: SL-CMJ & Yatay Hop Bataryası LSI >= %90",
+            target: "SL-CMJ & Hop >= %90",
+            desc: "SL-CMJ ile Single, Triple ve Crossover Hop testlerinde >= %90 simetri ve sıfır dinamik valgus.",
+          },
+          {
+            id: "rts_psych",
+            name: "Psikolojik Hazırlık (RTT): ACL-RSI >= 75 & Sıfır Efüzyon",
+            target: "ACL-RSI >= 75",
+            desc: "Zihinsel hazırlığın objektif %90 kuvvet simetrisiyle eş zamanlı doğrulanması.",
+          },
+          {
+            id: "rtt_4a_team_prog",
+            name: "Kademeli Takım İdmanı: En Az 4–6 Hafta (Temassız -> Temaslı) Tam Takım Antrenmanı",
+            target: "4–6 Hafta Tam Takım",
+            desc: "Resmi maça çıkmadan önce akut-kronik saha yükünü güvenli seviyeye taşıyan zorunlu takım adaptasyonu.",
+          },
+        ],
       },
       {
-        id: "rts_isokinetic",
-        name: "Maksimal Kas Kuvveti (İzokinetik 60°, 180°, 300°/sn)",
-        target: "Quad & Hamstring LSI ≥ %90–95",
-        desc: "Kuadriseps > %260 Vücut Ağırlığı (~3.0-3.5 Nm/kg); Hamstring > %170 VA (~1.2-1.5 Nm/kg).",
-      },
-      {
-        id: "rts_hq_ratio",
-        name: "Hamstring / Kuadriseps Fonksiyonel Tork Oranı (H/Q Ratio)",
-        target: "H/Q Oranı > %60–65",
-        desc: "Arka bacağın, kuadrisepsin öne çekme kuvvetini (anterior tibial translasyon) dengelemesi.",
-      },
-      {
-        id: "rts_rfd",
-        name: "Kuvvet Gelişim Hızı (RFD) & Frenleme Simetrisi",
-        target: "RFD LSI ≥ %90 (Asimetri < %10)",
-        desc: "200 milisaniyenin altında eklem koruyucu eksantrik frenleme kuvveti üretimi.",
-      },
-      {
-        id: "rts_hop_battery",
-        name: "Fonksiyonel Güç: 4'lü Sıçrama Bataryası (Single, Triple, Crossover, 6m Timed)",
-        target: "Tüm 4 testte LSI ≥ %90 · RSI ≥ %85-90",
-        desc: "Yalnızca mesafe değil, iniş esnasında sıfır dinamik valgus ve kusursuz gövde kontrolü.",
-      },
-      {
-        id: "rts_psych",
-        name: "Psikolojik Hazırlık & Semptom (ACL-RSI & IKDC Skoru)",
-        target: "ACL-RSI > 65 · IKDC > 64 · Sıfır Ödem",
-        desc: "Kinezyofobi (yeniden yaralanma korkusu) olmadan sahada tam özgüven ve sıfır efüzyon.",
+        code: "4B",
+        status: "locked",
+        unlockCriterionId: "iso_8m_final",
+        unlockedBadge: "FAZ 4B — RTC ONAYLI ✓",
+        badge: "FAZ 4B — RTC (REKABETÇİ MAÇ)",
+        window: "Güvenli Hedef: >= 9. Ay / Nisan Sonu – Mayıs 2027 (Program 27+ Hafta)",
+        unlockNote:
+          "Kriter: Biyolojik >= 9 ay tabanı + Q & H LSI >= %90–95 + Quad >= 3.0 Nm/kg + H/Q >= 0.60 + SL-CMJ & Drop Jump RSI >= %90 + ACL-RSI >= 80 + IKDC >= 85 + 4–6 hf tam takım idmanı + Ortopedi Cerrahı Onayı.",
+        summary:
+          "9 numara santrfor pozisyonunda resmi rekabetçi maça tam güvenli dönüş kapısı (tüm biyolojik, biyomekanik, psikolojik ve klinik onayların birleşimi).",
+        tracks: [
+          {
+            label: "Biyolojik Taban & Elit Tork Kriteri",
+            detail:
+              "Ameliyat sonrası >= 9 ay (2027-04-30+), Q & H LSI >= %90–95, Kuadriseps >= 3.0 Nm/kg (95 kg için >= 285 Nm) ve H/Q oranı >= 0.60.",
+          },
+          {
+            label: "Reaktif Güç, PROMs & Cerrah Onayı",
+            detail:
+              "SL-CMJ & Drop Jump RSI LSI >= %90, ACL-RSI >= 80, IKDC >= 85, 4–6 hafta tam takım antrenmanı tamamlama ve Ortopedi Cerrahı resmi onayı.",
+          },
+        ],
+        criteria: [
+          {
+            id: "rtc_4b_bio9m",
+            name: "Biyolojik Taban: Ameliyat Sonrası >= 9 Ay (Nisan Sonu – Mayıs 2027)",
+            target: ">= 9 Ay (Post-Op 39+ Hf)",
+            desc: "Hamstring otogrefti biyolojik olgunlaşması için 9. aydan önce resmi maça çıkılmaz.",
+          },
+          {
+            id: "rts_isokinetic",
+            name: "Elit Kuvvet: Q & H LSI >= %90–95 + Kuadriseps >= 3.0 Nm/kg",
+            target: "LSI >= %90–95 · >= 3.0 Nm/kg",
+            desc: "95 kg vücut ağırlığında ameliyatlı sağ kuadriseps için >= 285 Nm tepe torku ve tam simetri.",
+          },
+          {
+            id: "rts_hq_ratio",
+            name: "Hamstring / Kuadriseps Oranı (H/Q >= 0.60) & Reaktif Güç (SL-CMJ & Drop Jump RSI >= %90)",
+            target: "H/Q >= 0.60 · RSI >= %90",
+            desc: "Dinamik tibial kayma koruması (H/Q >= 0.60) ve yüksek hızda reaktif sıçrama simetrisi.",
+          },
+          {
+            id: "rtc_4b_proms",
+            name: "PROMs Final Eşiği: ACL-RSI >= 80 & IKDC >= 85",
+            target: "ACL-RSI >= 80 · IKDC >= 85",
+            desc: "Hem psikolojik hazırbulunuşluk hem subjektif diz fonksiyonunda tam skor.",
+          },
+          {
+            id: "iso_8m_final",
+            name: "KİLİT AÇMA (RTC): 4–6 Hafta Tam Takım İdmanı + Ortopedi Cerrahı Resmi Maç Onayı",
+            target: "Takım + Cerrah Onayı",
+            desc: "4–6 haftalık sorunsuz tam temaslı takım antrenmanı sonrası Ortopedi Cerrahının rekabetçi maç onayı.",
+          },
+        ],
       },
     ],
+    get criteria() {
+      return this.subPhases.flatMap((sp) => sp.criteria);
+    },
   },
 ];
 
@@ -1460,12 +1956,32 @@ export function getSubPhaseForWeek(week, criteria = {}) {
       unlocked: true,
     };
   }
-  if (w >= STAGE3B_START_WEEK && w <= 19) {
+  if (w >= STAGE3B_START_WEEK && w < STAGE4A_START_WEEK) {
     const unlocked = !!criteria?.iso_6m_lsi85;
     return {
       code: "3B",
       label: unlocked ? "FAZ 3B — AÇIK" : "FAZ 3B — KİLİTLİ",
       shortLabel: unlocked ? "Faz 3B (Açık)" : "Faz 3B (Kilitli)",
+      locked: !unlocked,
+      unlocked,
+    };
+  }
+  if (w >= STAGE4A_START_WEEK && w < STAGE4B_START_WEEK) {
+    const unlocked = !!criteria?.rtt_4a_lsi90;
+    return {
+      code: "4A",
+      label: unlocked ? "FAZ 4A — RTT AÇIK" : "FAZ 4A — RTT (MART / ~8. AY)",
+      shortLabel: unlocked ? "Faz 4A RTT (Açık)" : "Faz 4A RTT (~8. Ay)",
+      locked: !unlocked,
+      unlocked,
+    };
+  }
+  if (w >= STAGE4B_START_WEEK) {
+    const unlocked = !!criteria?.iso_8m_final;
+    return {
+      code: "4B",
+      label: unlocked ? "FAZ 4B — RTC ONAYLI" : "FAZ 4B — RTC (>= 9. AY)",
+      shortLabel: unlocked ? "Faz 4B RTC (Onaylı)" : "Faz 4B RTC (>= 9. Ay)",
       locked: !unlocked,
       unlocked,
     };
@@ -1485,6 +2001,18 @@ function parseNoonDate(dateOrStr) {
     );
   }
   return new Date(String(dateOrStr) + "T12:00:00");
+}
+
+// Exact Post-Op months (1 decimal) and >= 9-month biological floor check relative to 2026-07-30
+export function postOpMonthsForDate(dateOrStr = new Date()) {
+  const target = parseNoonDate(dateOrStr);
+  const surgery = parseNoonDate(SURGERY_DATE);
+  const diffDays = Math.max(0, (target - surgery) / 86400000);
+  return Number((diffDays / 30.4375).toFixed(1));
+}
+
+export function isNineMonthsPostOp(dateOrStr = new Date()) {
+  return parseNoonDate(dateOrStr) >= parseNoonDate(RTC_TARGET_DATE);
 }
 
 // Exact Post-Op week for a given calendar date relative to Surgery Date (2026-07-30).
@@ -1526,35 +2054,54 @@ export function prescription(data, week, day) {
   const stage = getStageForWeek(w);
   return getDayRows(w, day).map(([id, sets, lo, hi], index) => {
     const ex = EXERCISES[id];
-    // In Stage 3+ (Faz 3A / Program Week 9+ · Post-Op 20. Hf+), lower-body main ACL strength
-    // exercises shift to 6–8 rep strength band (and Unilateral Leg Extension to 8–10 reps) at RIR 1–2.
+    const altName = s.alts?.[id] || "";
+    const isIsoOverride = /60°–70°\s*İzometrik/i.test(altName);
     let targetLo = lo;
     let targetHi = hi;
-    if (stage.stage >= 3 && ex.category === "acl") {
-      if (id === "uni_leg_extension") {
+    if (isIsoOverride) {
+      targetLo = 30;
+      targetHi = 45;
+    } else if (stage.stage >= 3 && ex.category === "acl") {
+      if (
+        id === "uni_leg_extension" ||
+        id === "mod_uni_leg_extension" ||
+        id === "prone_deep_leg_curl" ||
+        id === "ecc_step_down"
+      ) {
         targetLo = 8;
         targetHi = 10;
       } else if (
         ![
           "single_calf_raise",
+          "seated_soleus_calf",
+          "standing_gastroc_calf",
           "balance_side_plank",
           "ball_squeeze_plank",
+          "copenhagen_adductor",
           "hip_abductor",
+          "hip_abd_sl_rdl",
         ].includes(id)
       ) {
         targetLo = 6;
         targetHi = 8;
       }
     }
-    // Autoregulation reductions:
-    // - s.reduce (Sistemik yorgunluk / otoregülasyon): -1 set on all exercises (min 1)
-    // - s.physio (Klinik fizyoterapi / eklem koruma günü): -1 set on ACL lower-body exercises
     const reduction =
       (s.reduce ? 1 : 0) + (s.physio && ex.category === "acl" ? 1 : 0);
     const target = Math.max(1, sets - reduction);
-    const baseRir =
-      stage.stage >= 3 &&
-      ["db_rdl", "barbell_box_squat", "uni_leg_press", "uni_leg_curl", "uni_leg_extension", "bulgarian_split_squat"].includes(id)
+    const baseRir = isIsoOverride
+      ? "İzometrik"
+      : stage.stage >= 3 &&
+          [
+            "db_rdl",
+            "barbell_box_squat",
+            "uni_leg_press",
+            "uni_leg_curl",
+            "prone_deep_leg_curl",
+            "uni_leg_extension",
+            "mod_uni_leg_extension",
+            "bulgarian_split_squat",
+          ].includes(id)
         ? "RIR 1-2"
         : ex.rir;
     return {
@@ -1568,8 +2115,9 @@ export function prescription(data, week, day) {
         s.reduce && baseRir.includes("Failure")
           ? "RIR 1-2 (Otoregülasyon)"
           : baseRir,
-      tempo: ex.tempo,
+      tempo: isIsoOverride ? "30–45 sn Sabit Tutuş" : ex.tempo,
       category: ex.category,
+      isometricMode: isIsoOverride,
     };
   });
 }

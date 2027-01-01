@@ -5,7 +5,7 @@ import {
   MAX_SETS,
   MAX_WEEKS,
   DEFAULT_MAX_WEEK,
-} from "./sync-core.js?v=13";
+} from "./sync-core.js?v=14";
 import {
   DAYS,
   EXERCISES,
@@ -14,10 +14,19 @@ import {
   SURGERY_DATE,
   ISO_6M_TARGET_DATE,
   RTS_TARGET_WEEKS,
+  RTC_MIN_MONTHS,
+  RTC_TARGET_DATE,
+  CLINICAL_PROFILE,
   PR_TRACKED_EXERCISES,
+  ACLRSI_SUBSCALES,
+  ACLRSI_ITEMS,
+  calcAclRsiScores,
   STAGE2_UPGRADE_WEEK,
   STAGE3A_START_WEEK,
+  JAN15_RAMP_WEEK,
   STAGE3B_START_WEEK,
+  STAGE4A_START_WEEK,
+  STAGE4B_START_WEEK,
   RUNNING_PROTOCOL,
   EARLY_STAGE3_PROTOCOL,
   OUTDOOR_DRILLS_PROTOCOL,
@@ -36,11 +45,13 @@ import {
   getSubPhaseForWeek,
   postOpWeek,
   postOpWeekForDate,
+  postOpMonthsForDate,
+  isNineMonthsPostOp,
   programWeekForDate,
   prescription,
-} from "./program.js?v=13";
-import { icon } from "./icons.js?v=13";
-import { getExerciseVisual } from "./exercise-visuals.js?v=13";
+} from "./program.js?v=14";
+import { icon } from "./icons.js?v=14";
+import { getExerciseVisual } from "./exercise-visuals.js?v=14";
 
 const $ = (id) => document.getElementById(id),
   esc = (v) =>
@@ -95,6 +106,7 @@ let data = empty(),
 
 const CUSTOM_SENTINEL = "__custom__";
 const BOX_CM_PRESETS = ["0", "15", "20", "25", "30", "35", "40"];
+const STEP_DOWN_CM_PRESETS = ["10", "15", "20", "25", "30", "35"];
 const BODYWEIGHT_LOAD_PRESETS = ["0", "5", "10"];
 const HEAVY_BARBELL_IDS = new Set([
   "barbell_box_squat",
@@ -110,6 +122,7 @@ const SMALL_DB_ISO_IDS = new Set([
   "bulgarian_split_squat",
   "step_up",
   "single_calf_raise",
+  "hip_abd_sl_rdl",
   "nordic_curl",
   "seated_lat_raise",
   "cable_lat_raise",
@@ -117,12 +130,141 @@ const SMALL_DB_ISO_IDS = new Set([
   "lateral",
   "hammer",
 ]);
+const CALF_SPECIAL_IDS = new Set([
+  "seated_soleus_calf",
+  "standing_gastroc_calf",
+]);
 const BODYWEIGHT_LOAD_IDS = new Set([
   "balance_side_plank",
   "ball_squeeze_plank",
+  "copenhagen_adductor",
   "chair_bridge",
 ]);
+const HEAVY_LOWER_CONFLICT_IDS = new Set([
+  "uni_leg_press",
+  "barbell_box_squat",
+  "db_rdl",
+  "bulgarian_split_squat",
+  "uni_leg_extension",
+  "mod_uni_leg_extension",
+  "uni_leg_curl",
+  "prone_deep_leg_curl",
+  "nordic_curl",
+  "leg_press_ecc",
+  "goblet_box_squat",
+  "iso_leg_press",
+]);
 const customCells = new Set();
+const customClinicalFields = new Set();
+
+const CLINICAL_PRESETS = {
+  iso60Quad: [
+    "140",
+    "160",
+    "180",
+    "190",
+    "200",
+    "210",
+    "220",
+    "230",
+    "238",
+    "245",
+    "255",
+    "265",
+    "275",
+    "285",
+    "300",
+    "315",
+    "330",
+  ],
+  iso180Quad: [
+    "110",
+    "125",
+    "140",
+    "150",
+    "160",
+    "170",
+    "180",
+    "190",
+    "200",
+    "215",
+    "230",
+    "245",
+  ],
+  iso60Ham: [
+    "90",
+    "105",
+    "115",
+    "125",
+    "135",
+    "145",
+    "155",
+    "165",
+    "175",
+    "185",
+    "195",
+    "210",
+  ],
+  iso180Ham: [
+    "75",
+    "85",
+    "95",
+    "105",
+    "115",
+    "125",
+    "135",
+    "145",
+    "155",
+    "165",
+  ],
+  slCmj: [
+    "10",
+    "12",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "24",
+    "26",
+  ],
+  djRsi: [
+    "0.70",
+    "0.85",
+    "1.00",
+    "1.10",
+    "1.20",
+    "1.30",
+    "1.40",
+    "1.50",
+    "1.65",
+    "1.80",
+    "2.00",
+  ],
+  hopLsi: ["70", "75", "80", "82", "85", "88", "90", "92", "95", "98", "100"],
+  ikdc: [
+    "55",
+    "60",
+    "64",
+    "68",
+    "70",
+    "72",
+    "75",
+    "78",
+    "80",
+    "82",
+    "85",
+    "88",
+    "90",
+    "93",
+    "96",
+    "100",
+  ],
+};
 
 function demoData() {
   const d = empty();
@@ -367,10 +509,136 @@ function calcLsiMetrics(rec) {
 function lsiBadge(lsi) {
   if (lsi === null) return { text: "Veri bekleniyor", cls: "lsi-empty" };
   const pct = `%${lsi.toFixed(1)}`;
-  if (lsi >= 90) return { text: `${pct} · 8. Ay Final Bandı ✓`, cls: "lsi-high" };
-  if (lsi >= 85) return { text: `${pct} · 6. Ay ≥ %85 Eşiği ✓`, cls: "lsi-mid" };
+  if (lsi >= 90) return { text: `${pct} · >= %90 RTS Bandı ✓`, cls: "lsi-high" };
+  if (lsi >= 85) return { text: `${pct} · 6. Ay >= %85 Eşiği ✓`, cls: "lsi-mid" };
   if (lsi >= 80) return { text: `${pct} · Gelişiyor (%80–85)`, cls: "lsi-warn" };
   return { text: `${pct} · Asimetri (< %80)`, cls: "lsi-low" };
+}
+
+function pairLsiPct(rVal, lVal) {
+  const r = Number(rVal);
+  const l = Number(lVal);
+  if (!Number.isFinite(r) || !Number.isFinite(l) || r <= 0 || l <= 0)
+    return null;
+  return (r / l) * 100;
+}
+
+function fmtPctCompact(val) {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  return Math.abs(val - Math.round(val)) < 0.05
+    ? `%${Math.round(val)}`
+    : `%${val.toFixed(1)}`;
+}
+
+function getUnifiedClinicalMetrics() {
+  const ct = data.clinicalTests || {};
+  const iso60QuadLsi = pairLsiPct(ct.iso60QuadR, ct.iso60QuadL);
+  const iso180QuadLsi = pairLsiPct(ct.iso180QuadR, ct.iso180QuadL);
+  const iso60HamLsi = pairLsiPct(ct.iso60HamR, ct.iso60HamL);
+  const iso180HamLsi = pairLsiPct(ct.iso180HamR, ct.iso180HamL);
+  const iso60QuadRel =
+    Number(ct.iso60QuadR) > 0
+      ? Number(ct.iso60QuadR) / CLINICAL_PROFILE.weightKg
+      : null;
+  const iso180QuadRel =
+    Number(ct.iso180QuadR) > 0
+      ? Number(ct.iso180QuadR) / CLINICAL_PROFILE.weightKg
+      : null;
+  const hq60 =
+    Number(ct.iso60HamR) > 0 && Number(ct.iso60QuadR) > 0
+      ? Number(ct.iso60HamR) / Number(ct.iso60QuadR)
+      : null;
+  const hq180 =
+    Number(ct.iso180HamR) > 0 && Number(ct.iso180QuadR) > 0
+      ? Number(ct.iso180HamR) / Number(ct.iso180QuadR)
+      : null;
+  const slCmjLsi = pairLsiPct(ct.slCmjR, ct.slCmjL);
+  const djRsiLsi = pairLsiPct(ct.djRsiR, ct.djRsiL);
+
+  const gymQuadExt = calcLsiMetrics(data.lsiTests?.uni_leg_extension);
+  const gymQuadPress = calcLsiMetrics(data.lsiTests?.uni_leg_press);
+  const gymHamCurl = calcLsiMetrics(data.lsiTests?.uni_leg_curl);
+
+  const quadLsi = iso60QuadLsi ?? gymQuadExt.lsi ?? gymQuadPress.lsi;
+  const hamLsi = iso60HamLsi ?? gymHamCurl.lsi;
+  const aclRsi = calcAclRsiScores(data.proms?.items);
+  const ikdcRaw = data.proms?.ikdc;
+  const ikdc =
+    ikdcRaw !== undefined && ikdcRaw !== "" && Number.isFinite(Number(ikdcRaw))
+      ? Number(ikdcRaw)
+      : null;
+
+  return {
+    ct,
+    iso60QuadLsi,
+    iso180QuadLsi,
+    iso60HamLsi,
+    iso180HamLsi,
+    iso60QuadRel,
+    iso180QuadRel,
+    hq60,
+    hq180,
+    slCmjLsi,
+    djRsiLsi,
+    gymQuadExt,
+    gymQuadPress,
+    gymHamCurl,
+    quadLsi,
+    hamLsi,
+    aclRsi,
+    ikdc,
+  };
+}
+
+function isSessionTissueSensitive(s) {
+  if (!s) return false;
+  if (s.antKneePain === "3") return true;
+  if (s.jointSwelling === "high") return true;
+  if (
+    s.achillesScore !== undefined &&
+    s.achillesScore !== "" &&
+    Number(s.achillesScore) >= 3
+  )
+    return true;
+  return false;
+}
+
+function hasSessionTissueEntry(s) {
+  if (!s) return false;
+  return Boolean(
+    s.antKneePain !== undefined ||
+      s.jointSwelling !== undefined ||
+      (s.achillesScore !== undefined && s.achillesScore !== ""),
+  );
+}
+
+function hasActiveTissueSensitivity() {
+  const cur = session();
+  if (isSessionTissueSensitive(cur)) return true;
+  if (hasSessionTissueEntry(cur)) return false;
+  const curOrder = ui.week * 3 + ui.day;
+  const prevEntries = Object.entries(data.sessions || {})
+    .filter(([k]) => !k.startsWith("H") && sessionOrderKey(k) === curOrder - 1)
+    .map(([, s]) => s);
+  return prevEntries.some((ps) => isSessionTissueSensitive(ps));
+}
+
+function hasSameDayLoadConflict(s = session()) {
+  if (!s) return false;
+  const highSpeedRun = s.runLevel === "3a_speed" || s.runLevel === "3b_cod";
+  if (!highSpeedRun) return false;
+  if (s.maxLsiTest) return true;
+  return recorded(s).some(([ek, e]) => {
+    const exId = ek.replace(/-\d+$/, "");
+    if (!HEAVY_LOWER_CONFLICT_IDS.has(exId)) return false;
+    return Boolean(
+      e.done ||
+        (e.kg !== undefined &&
+          e.kg !== "" &&
+          Number(e.kg) > 0 &&
+          (e.reps || e.rir !== undefined)),
+    );
+  });
 }
 // "25 / 30 / 35 kg × 12 / 10 / 10 tekrar" (veya drop_land için "20 / 30 cm × 8 / 8 tekrar")
 function performanceSets(entries, id) {
@@ -610,21 +878,29 @@ function renderHeroDashboard() {
     btn.setAttribute("aria-pressed", String(btn.dataset.heroMode === activeMode)),
   );
 
+  if ($("hero-tissue-alert")) {
+    const tissueWarn = hasActiveTissueSensitivity();
+    $("hero-tissue-alert").hidden = !tissueWarn;
+    $("hero-tissue-alert").innerHTML = tissueWarn
+      ? `<button type="button" class="hero-tissue-badge" data-hero-mode="ramp" title="Rampa (%85) modunu etkinleştir">${icon("alert")}<span>Doku Hassasiyeti: %85 Rampa veya İzometrik De-load Önerilir</span></button>`
+      : "";
+  }
+
   if (inMaint) {
     $("hero-program-list").innerHTML = EXAM_MAINTENANCE_PROTOCOL.items
-      .slice(0, 4)
       .map((it, idx) => {
         const isDone = !!s[it.id];
+        const chosenPresc = s.maintPresc?.[it.id] || it.prescription;
         return `
-          <div class="hero-prog-item is-maint-row ${isDone ? "is-done" : ""}" data-hero-jump-maint="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} evde bakım adımına git">
+          <div class="hero-prog-item is-maint-row is-maint-compact ${isDone ? "is-done" : ""}" data-hero-jump-maint="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} evde bakım adımına git">
             <span class="hero-prog-check" aria-hidden="true">${isDone ? icon("check") : ""}</span>
             <div class="hero-prog-info">
-              <strong>${idx + 1}. ${esc(it.name)}</strong>
-              <small>${esc(it.prescription)}</small>
+              <strong>${idx + 1}. ${esc(it.shortName || it.name)}</strong>
+              <small>${esc(chosenPresc)}</small>
             </div>
             <div class="hero-prog-rpe">Evde</div>
             <div class="hero-prog-last">
-              <span class="hero-last-pill ${isDone ? "is-done" : ""}">${isDone ? "Tamamlandı ✓" : "Bekliyor"}</span>
+              <span class="hero-last-pill ${isDone ? "is-done" : ""}">${isDone ? "Tamam ✓" : "Bekliyor"}</span>
             </div>
           </div>`;
       })
@@ -828,7 +1104,23 @@ function renderHeroDashboard() {
     `;
   }
 
-  // --- Card 3: PERFORMANS VE GELİŞİM — Sekmeli Grafik + 3 Satır Son Antrenman ---
+  // --- Card 3: PERFORMANS VE GELİŞİM — Klinik Özet Satırı + Sekmeli Grafik + 3 Satır Son Antrenman ---
+  const cm = getUnifiedClinicalMetrics();
+  if ($("hero-clinical-strip")) {
+    const qText = `Q-LSI ${fmtPctCompact(cm.quadLsi)}`;
+    const hText = `H-LSI ${fmtPctCompact(cm.hamLsi)}`;
+    const rText = `ACL-RSI ${cm.aclRsi.total !== null ? cm.aclRsi.total.toFixed(1) : "—"}`;
+    $("hero-clinical-strip").innerHTML = `
+      <button type="button" class="hero-clinical-pill" data-jump-lsi="1" title="Klinik LSI ve PROMs panelini aç">
+        <span class="hc-metric ${cm.quadLsi !== null && cm.quadLsi < 85 ? "is-warn" : "is-ok"}">${esc(qText)}</span>
+        <span class="hc-dot" aria-hidden="true">·</span>
+        <span class="hc-metric is-ok">${esc(hText)}</span>
+        <span class="hc-dot" aria-hidden="true">·</span>
+        <span class="hc-metric is-rsi">${esc(rText)}</span>
+      </button>
+    `;
+  }
+
   const perfTabs = document.querySelectorAll(".hero-perf-tabs [data-perf-tab]");
   perfTabs.forEach((btn) =>
     btn.setAttribute("aria-selected", String(btn.dataset.perfTab === ui.perfTab)),
@@ -856,11 +1148,8 @@ function renderHeroDashboard() {
       </div>
     `;
   } else if (ui.perfTab === "lsi") {
-    const quadExt = calcLsiMetrics(data.lsiTests?.uni_leg_extension);
-    const quadPress = calcLsiMetrics(data.lsiTests?.uni_leg_press);
-    const hamCurl = calcLsiMetrics(data.lsiTests?.uni_leg_curl);
-    const quadLsi = quadExt.lsi ?? quadPress.lsi;
-    const hamLsi = hamCurl.lsi;
+    const quadLsi = cm.quadLsi;
+    const hamLsi = cm.hamLsi;
     const hasAny = quadLsi !== null || hamLsi !== null;
     if (hasAny) {
       const qb = lsiBadge(quadLsi);
@@ -879,8 +1168,8 @@ function renderHeroDashboard() {
           </div>
           <div class="hero-lsi-targets">
             <span>Faz 3B: <b>≥ %85</b></span>
-            <span>Final: <b>≥ %90</b></span>
-            <button type="button" class="hero-see-all" data-jump-lsi="1">Güncelle ↗</button>
+            <span>RTT/RTC: <b>≥ %90</b></span>
+            <button type="button" class="hero-see-all" data-jump-lsi="1">Detay ↗</button>
           </div>
         </div>
       `;
@@ -1054,6 +1343,110 @@ function renderStageBanner() {
   `;
 }
 
+function renderLoadConflictBanner() {
+  const banner = $("load-conflict-banner");
+  if (!banner) return;
+  const conflict = hasSameDayLoadConflict(session());
+  banner.hidden = !conflict;
+  banner.innerHTML = conflict
+    ? `<span class="conflict-banner-icon">${icon("alert")}</span><p><strong>Akut yük sıçraması uyarısı:</strong> Max kuvvet testi ile yüksek tempolu koşuyu ayrı güne al; aynı gün zorunluysa koşuyu ağırlıktan önce yap.</p>`
+    : "";
+}
+
+function renderTissueResponseCard() {
+  const host = $("tissue-response-card");
+  if (!host) return;
+  const s = session();
+  const painVal = s.antKneePain ?? "";
+  const achVal = s.achillesScore ?? "";
+  const swellVal = s.jointSwelling ?? "";
+  const sensitive = isSessionTissueSensitive(s);
+
+  const painChips = [
+    { val: "0", label: "Yok" },
+    { val: "1", label: "Hafif (1–2)" },
+    { val: "3", label: "Belirgin (3+)" },
+  ];
+  const swellChips = [
+    { val: "none", label: "Yok" },
+    { val: "mild", label: "Hafif" },
+    { val: "high", label: "Belirgin" },
+  ];
+  const achOptions = [
+    { val: "", label: "Seçilmedi" },
+    { val: "0", label: "0 · Sorunsuz" },
+    { val: "1", label: "1 · Çok Hafif" },
+    { val: "2", label: "2 · Hafif" },
+    { val: "3", label: "3 · Hassas (De-load)" },
+    { val: "4", label: "4 · Orta" },
+    { val: "5", label: "5 · Belirgin" },
+    { val: "6", label: "6 · Yüksek" },
+    { val: "7", label: "7" },
+    { val: "8", label: "8" },
+    { val: "9", label: "9" },
+    { val: "10", label: "10 · Maksimum" },
+  ];
+
+  host.innerHTML = `
+    <div class="tissue-card-head">
+      <div class="tissue-title-wrap">
+        <span class="warmup-tag">SEANS SONU / ERTESİ SABAH · 24 SAAT KURALI</span>
+        <h2>Kompakt 24 Saat Doku Yanıtı &amp; Yük Koruması</h2>
+      </div>
+      <div class="tissue-head-actions">
+        <button
+          type="button"
+          class="tissue-chip is-test-flag ${s.maxLsiTest ? "is-active-warn" : ""}"
+          data-max-lsi-toggle="1"
+          aria-pressed="${!!s.maxLsiTest}"
+        >
+          8–10RM LSI Max Test
+        </button>
+        ${
+          sensitive
+            ? `<span class="tissue-status-pill is-alert">${icon("alert")}<span>%85 Rampa / İzometrik De-load Önerilir</span></span>`
+            : `<span class="tissue-status-pill">Doku Takibi</span>`
+        }
+      </div>
+    </div>
+    <div class="tissue-grid">
+      <div class="tissue-field">
+        <span class="tissue-label">Diz Önü Sürtünme (Ağrılı Ark)</span>
+        <div class="tissue-chips" role="group" aria-label="Diz Önü Sürtünme (Ağrılı Ark)">
+          ${painChips
+            .map(
+              (c) =>
+                `<button type="button" class="tissue-chip ${painVal === c.val ? (c.val === "3" ? "is-active-alert" : "is-active") : ""}" data-tissue-chip="antKneePain" data-val="${c.val}" aria-pressed="${painVal === c.val}">${esc(c.label)}</button>`,
+            )
+            .join("")}
+        </div>
+      </div>
+      <div class="tissue-field">
+        <label class="tissue-label" for="tissue-achilles-select">Sabah Aşil &amp; Kalf Skoru (0–10)</label>
+        <select id="tissue-achilles-select" class="set-select tissue-select" data-tissue-select="achillesScore" aria-label="Sabah Aşil ve Kalf Skoru">
+          ${achOptions
+            .map(
+              (o) =>
+                `<option value="${o.val}" ${achVal === o.val ? "selected" : ""}>${esc(o.label)}</option>`,
+            )
+            .join("")}
+        </select>
+      </div>
+      <div class="tissue-field">
+        <span class="tissue-label">Eklem Şişliği (Efüzyon)</span>
+        <div class="tissue-chips" role="group" aria-label="Eklem Şişliği">
+          ${swellChips
+            .map(
+              (c) =>
+                `<button type="button" class="tissue-chip ${swellVal === c.val ? (c.val === "high" ? "is-active-alert" : "is-active") : ""}" data-tissue-chip="jointSwelling" data-val="${c.val}" aria-pressed="${swellVal === c.val}">${esc(c.label)}</button>`,
+            )
+            .join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderMaintenanceCard() {
   const card = $("exam-maintenance-card");
   if (!card) return;
@@ -1087,17 +1480,37 @@ function renderMaintenanceCard() {
               ${block.items
                 .map((it) => {
                   const checked = !!s[it.id];
+                  const selectedPresc =
+                    s.maintPresc?.[it.id] || it.prescOptions?.[0] || it.prescription;
                   return `
-                    <label class="criterion-row maint-row ${checked ? "is-checked" : ""}">
-                      <input type="checkbox" autocomplete="off" data-maint-item="${it.id}" ${checked ? "checked" : ""} />
-                      <div>
-                        <div class="criterion-title-line">
-                          <strong>${esc(it.name)}</strong>
-                          <span class="target-tag">${esc(it.prescription)}</span>
+                    <div class="criterion-row maint-row maint-smart-row ${checked ? "is-checked" : ""}">
+                      <label class="maint-check-main">
+                        <input type="checkbox" autocomplete="off" data-maint-item="${it.id}" ${checked ? "checked" : ""} />
+                        <div>
+                          <div class="criterion-title-line">
+                            <strong>${esc(it.name)}</strong>
+                            ${
+                              it.conditionBadge
+                                ? `<span class="maint-cond-badge">${esc(it.conditionBadge)}</span>`
+                                : ""
+                            }
+                          </div>
+                          <small>${esc(it.detail)}</small>
                         </div>
-                        <small>${esc(it.detail)}</small>
-                      </div>
-                    </label>
+                      </label>
+                      ${
+                        it.prescOptions?.length
+                          ? `<select class="set-select maint-presc-select" data-maint-presc="${it.id}" aria-label="${esc(it.name)} set ve süre seçimi">
+                              ${it.prescOptions
+                                .map(
+                                  (opt) =>
+                                    `<option value="${esc(opt)}" ${selectedPresc === opt ? "selected" : ""}>${esc(opt)}</option>`,
+                                )
+                                .join("")}
+                            </select>`
+                          : `<span class="target-tag">${esc(it.prescription)}</span>`
+                      }
+                    </div>
                   `;
                 })
                 .join("")}
@@ -1116,7 +1529,10 @@ function smartRepOptions(exId, lo, hi, unit) {
     if (exId === "ball_squeeze_plank") {
       return ["5", "8", "10", "20", "30", "40", "45"];
     }
-    return ["20", "30", "35", "40", "45", "60"];
+    if (exId === "copenhagen_adductor") {
+      return ["15", "20", "25", "30", "35", "40", "45"];
+    }
+    return ["20", "25", "30", "35", "40", "45", "60"];
   }
   const low = Number(lo) || 8;
   const high = Number(hi) || low;
@@ -1132,7 +1548,7 @@ function smartRepOptions(exId, lo, hi, unit) {
 }
 
 function smartRirOptions(r, ex) {
-  if (ex?.noRir || ex?.unitLabel === "sn") return null;
+  if (ex?.noRir || ex?.unitLabel === "sn" || r?.isometricMode) return null;
   const target = String(r?.rir || ex?.rir || "");
   if (/\bRIR\s*2\b/i.test(target) && !/1-2/.test(target)) {
     return [
@@ -1151,7 +1567,11 @@ function smartRirOptions(r, ex) {
 }
 
 function smartWeightOptions(exId, lm, lastKg, rampKg) {
-  if (lm.unit === "cm") return [...BOX_CM_PRESETS];
+  if (lm.unit === "cm") {
+    return exId === "ecc_step_down"
+      ? [...STEP_DOWN_CM_PRESETS]
+      : [...BOX_CM_PRESETS];
+  }
   if (BODYWEIGHT_LOAD_IDS.has(exId)) return [...BODYWEIGHT_LOAD_PRESETS];
 
   const vals = new Set();
@@ -1189,14 +1609,15 @@ function smartWeightOptions(exId, lm, lastKg, rampKg) {
       }
     }
   } else {
-    // Realistic equipment defaults when no prior record exists
     const defaults = HEAVY_BARBELL_IDS.has(exId)
       ? ["30", "35", "40", "45", "50", "55", "60", "65", "70"]
       : STAGE1_LOWER_IDS.has(exId)
         ? ["0", "15", "20", "25", "30", "35", "40", "45", "50"]
-        : SMALL_DB_ISO_IDS.has(exId)
-          ? ["0", "2.5", "5", "6", "7.5", "8", "10", "12.5", "15"]
-          : ["10", "15", "20", "25", "30", "35", "40", "45", "50"];
+        : CALF_SPECIAL_IDS.has(exId)
+          ? ["0", "5", "10", "15", "20", "25", "30", "35", "40"]
+          : SMALL_DB_ISO_IDS.has(exId)
+            ? ["0", "2.5", "5", "6", "7.5", "8", "10", "12.5", "15"]
+            : ["10", "15", "20", "25", "30", "35", "40", "45", "50"];
     for (const v of defaults) vals.add(v);
   }
 
@@ -1224,7 +1645,7 @@ function renderFieldControl(r, ek, n, field, val, exName, lm, unit, lastWorking)
   if (field === "rir") {
     const rirOpts = smartRirOptions(r, ex);
     if (!rirOpts) {
-      return `<span class="set-passive-tag" aria-label="${esc(ariaLabel)}">${ex?.unitLabel === "sn" ? "İzometrik" : "Teknik"}</span>`;
+      return `<span class="set-passive-tag" aria-label="${esc(ariaLabel)}">${ex?.unitLabel === "sn" || r?.isometricMode ? "İzometrik" : "Teknik"}</span>`;
     }
     let optionsHtml = `<option value="">—</option>`;
     const known = new Set(rirOpts.map((p) => p.value));
@@ -1346,6 +1767,7 @@ function renderRunningCard() {
   const s = session();
   const selected = s.runLevel || "";
   const isRunDay = ui.day === 0 || ui.day === 2; // Salı & Cumartesi
+  const phase3bUnlocked = !!data.criteria?.iso_6m_lsi85;
 
   $("running-tag").textContent = RUNNING_PROTOCOL.tag;
   $("running-title").textContent = RUNNING_PROTOCOL.title;
@@ -1359,42 +1781,69 @@ function renderRunningCard() {
 
   $("running-protocol-body").innerHTML = `
     <div class="run-meta-bar">
-      <p>${esc(RUNNING_PROTOCOL.subtitle)}</p>
+      <div class="run-quick-picker">
+        <label for="run-level-select">Hızlı Koşu / Faz Seçimi</label>
+        <select id="run-level-select" class="set-select run-quick-select" aria-label="Bu seansın koşu protokolü seçimi">
+          <option value="">Koşu kaydedilmedi (Seç...)</option>
+          ${RUNNING_PROTOCOL.levels
+            .map((lvl) => {
+              const locked =
+                lvl.unlockCriterionId &&
+                !data.criteria?.[lvl.unlockCriterionId] &&
+                selected !== lvl.level;
+              const optLabel = locked
+                ? `${lvl.name} (Kilitli · 6. Ay >= %85 LSI)`
+                : lvl.name;
+              return `<option value="${lvl.level}" ${selected === lvl.level ? "selected" : ""} ${locked ? "disabled" : ""}>${esc(optLabel)}</option>`;
+            })
+            .join("")}
+        </select>
+      </div>
       <span class="run-day-pill">${
         isRunDay
           ? "Planlı Koşu Günü (Salı / Cumartesi)"
           : "Perşembe: Ağırlık Odaklı (Eğimli Yürüyüş Opsiyonel)"
       }</span>
     </div>
+    <p class="warmup-intro">${esc(RUNNING_PROTOCOL.subtitle)}</p>
     <div class="run-level-grid">
       ${RUNNING_PROTOCOL.levels
         .map((lvl) => {
           const isSelected = selected === lvl.level;
           const passedCrit = !!data.criteria?.[lvl.criterionId];
           const isFaz3A = lvl.phase === "3A";
+          const isFaz3B = lvl.phase === "3B";
+          const locked =
+            lvl.unlockCriterionId &&
+            !phase3bUnlocked &&
+            !isSelected;
           const btnLabel =
             lvl.level === "3a_cont"
               ? "Faz 3A Kesintisiz"
               : lvl.level === "3a_speed"
                 ? "Faz 3A Hız (4×4 dk)"
-                : `Seviye ${lvl.level}`;
+                : lvl.level === "3b_cod"
+                  ? "Faz 3B Saha / COD"
+                  : `Seviye ${lvl.level}`;
           return `
-            <article class="run-level-card ${isSelected ? "is-selected" : ""} ${isFaz3A ? "is-phase-3a" : ""}">
+            <article class="run-level-card ${isSelected ? "is-selected" : ""} ${isFaz3A ? "is-phase-3a" : ""} ${isFaz3B ? "is-phase-3b" : ""}">
               <div class="run-level-head">
                 <strong>${esc(lvl.name)}</strong>
                 ${
                   passedCrit
                     ? '<span class="target-tag">Tamamlandı ✓</span>'
                     : isFaz3A
-                      ? '<span class="target-tag is-active-tag">Faz 3A Hedef</span>'
-                      : ""
+                      ? '<span class="target-tag is-active-tag">Faz 3A</span>'
+                      : isFaz3B
+                        ? `<span class="target-tag">${phase3bUnlocked ? "Faz 3B Açık" : "Kilitli"}</span>`
+                        : ""
                 }
               </div>
               <div class="run-level-specs">
-                <div class="run-spec"><span>Koşu (Jog)</span><b>${esc(lvl.jog)}</b></div>
-                <div class="run-spec"><span>Yürüyüş</span><b>${esc(lvl.walk)}</b></div>
+                <div class="run-spec"><span>Koşu / Dril</span><b>${esc(lvl.jog)}</b></div>
+                <div class="run-spec"><span>Toparlanma</span><b>${esc(lvl.walk)}</b></div>
                 <div class="run-spec"><span>Tur / Set</span><b>${esc(lvl.rounds)}</b></div>
-                <div class="run-spec"><span>Eğim</span><b>${esc(lvl.incline)}</b></div>
+                <div class="run-spec"><span>Zemin / Eğim</span><b>${esc(lvl.incline)}</b></div>
               </div>
               <p class="run-level-total">${esc(lvl.total)}</p>
               <p class="run-level-cue">${esc(lvl.cue)}</p>
@@ -1403,8 +1852,15 @@ function renderRunningCard() {
                 class="run-select-btn"
                 data-run-level="${lvl.level}"
                 aria-pressed="${isSelected}"
+                ${locked ? "disabled" : ""}
               >
-                ${isSelected ? `${btnLabel} Tamamlandı ✓ (Geri Al)` : `Bugün ${btnLabel} Koşuldu`}
+                ${
+                  locked
+                    ? "Faz 3B Kilitli (6. Ay >= %85 LSI)"
+                    : isSelected
+                      ? `${btnLabel} Tamamlandı ✓ (Geri Al)`
+                      : `Bugün ${btnLabel} Koşuldu`
+                }
               </button>
             </article>
           `;
@@ -1514,10 +1970,12 @@ function renderExercise(r) {
         ek.startsWith(r.id + "-") && Number(ek.split("-").at(-1)) >= r.count,
     ),
     hasEntries = recorded(s).some(([ek]) => ek.startsWith(r.id + "-")),
-    unit = ex.unitLabel || "tekrar",
+    unit = r.isometricMode ? "sn" : ex.unitLabel || "tekrar",
     lm = loadMeta(r.id),
     repRange = r.lo === r.hi ? `${r.lo} ${unit}` : `${r.lo}-${r.hi} ${unit}`,
-    perLegText = ex.perLeg ? " (Her bacak)" : "";
+    perLegText = ex.perLeg ? " (Her bacak)" : "",
+    curExName = exerciseName(s, r.id),
+    activeAngleMode = ex.angleModes?.find((m) => m.value === curExName) || ex.angleModes?.[0];
 
   const lastLabel = last
     ? last.isLegacy
@@ -1533,9 +1991,10 @@ function renderExercise(r) {
         <span class="exercise-badges">
           <span class="cat-badge ${ex.category === "acl" ? "cat-acl" : "cat-upper"}">${ex.category === "acl" ? "ACL · ALT GÖVDE" : "HİPERTROFİ · ÜST GÖVDE"}</span>
           <span class="rir-badge">${esc(r.rir)}</span>
+          ${activeAngleMode ? `<span class="rir-badge is-angle-badge">${esc(activeAngleMode.label)}</span>` : ""}
           ${lm.isBodyweight ? `<span class="rir-badge">AĞIRLIKSIZ · ${esc(lm.label)} (${esc(lm.unit)})</span>` : ""}
         </span>
-        <h3>${esc(exerciseName(s, r.id))}</h3>
+        <h3>${esc(curExName)}</h3>
         <small><strong class="tr-hint">${esc(ex.trHint || vis.turkishTitle)}</strong> <span>·</span> ${esc(ex.group)} <span>·</span> ${r.count} set × ${repRange}${perLegText}</small>
       </span>
       <span class="summary-count">${complete}/${r.count}</span>
@@ -1547,6 +2006,23 @@ function renderExercise(r) {
         <span>Yoğunluk: <strong>${esc(r.rir)}</strong></span>
         <span>Tempo: <strong>${esc(r.tempo)}</strong></span>
       </div>
+      ${
+        ex.angleModes?.length
+          ? `<div class="angle-mode-bar" role="group" aria-label="Patellofemoral açı ve mod seçimi">
+              <span class="angle-mode-label">Açı / Mod Seçimi:</span>
+              <div class="angle-mode-chips">
+                ${ex.angleModes
+                  .map((m) => {
+                    const isCurrent =
+                      curExName === m.value ||
+                      (!s.alts?.[r.id] && m === ex.angleModes[0]);
+                    return `<button type="button" class="tissue-chip angle-chip ${isCurrent ? "is-active" : ""}" data-angle-ex="${r.id}" data-angle-val="${esc(m.value)}" aria-pressed="${isCurrent}" ${hasEntries && !isCurrent ? "disabled" : ""}>${esc(m.label)}</button>`;
+                  })
+                  .join("")}
+              </div>
+            </div>`
+          : ""
+      }
       <div class="exercise-tech-note">
         <p>${esc(ex.note || "Ağırlığı kontrollü indir, hareketi güvenli aralıkta tamamla.")}</p>
         ${
@@ -1695,6 +2171,7 @@ function updateProgress() {
     `${rows.length} hareket · ${total} çalışma seti`;
   $("rir-target").textContent = session().reduce ? "RIR 1-2" : "RIR 1-2 / Fail";
   $("session-duration").textContent = DAYS[ui.day].duration;
+  renderLoadConflictBanner();
   renderHeroDashboard();
 }
 
@@ -1732,10 +2209,12 @@ function renderTraining() {
   document.body.dataset.day = String(ui.day);
   renderWeekSelectors();
   renderStageBanner();
+  renderLoadConflictBanner();
   renderMaintenanceCard();
   renderWarmupCard();
   renderRunningCard();
   renderEarlyStage3Card();
+  renderTissueResponseCard();
 
   const subPhase = getSubPhaseForWeek(ui.week, data.criteria);
   $("session-kicker").textContent =
@@ -1804,6 +2283,425 @@ function updateLsiResultsOnly() {
         "Sağ ve sol bacak 8–10RM değerlerini girdiğinde Epley 1RM ve LSI (%) otomatik hesaplanır.";
     }
   }
+  renderPromsGuardrailOnly();
+  renderHeroDashboard();
+}
+
+function renderClinicalSelectControl(fieldKey, val, presets, unit, ariaLabel, dataAttr) {
+  const strVal = val === undefined || val === null ? "" : String(val);
+  if (customClinicalFields.has(fieldKey)) {
+    return `<span class="custom-field-wrap clinical-custom-wrap" data-clin-custom-wrap="${fieldKey}"><input type="number" inputmode="decimal" min="0" step="any" ${dataAttr}="${fieldKey}" data-clin-custom="1" value="${esc(strVal)}" placeholder="${esc(unit)}" aria-label="${esc(ariaLabel)}"><button type="button" class="custom-back-btn" data-exit-clin-custom="${fieldKey}" title="Listeye dön" aria-label="Açılır listeye dön">▾</button></span>`;
+  }
+  const known = new Set(presets);
+  let opts = `<option value="">—</option>`;
+  if (strVal && !known.has(strVal)) {
+    opts += `<option value="${esc(strVal)}" selected>${esc(strVal)}${unit ? " " + esc(unit) : ""}</option>`;
+  }
+  opts += presets
+    .map(
+      (p) =>
+        `<option value="${p}" ${strVal === p ? "selected" : ""}>${esc(p)}${unit ? " " + esc(unit) : ""}</option>`,
+    )
+    .join("");
+  opts += `<option value="${CUSTOM_SENTINEL}">Özel...</option>`;
+  return `<select class="set-select clinical-select" ${dataAttr}="${fieldKey}" aria-label="${esc(ariaLabel)}">${opts}</select>`;
+}
+
+function nmKgBadge(nmKg) {
+  if (nmKg === null) return { text: "Nm/kg: —", cls: "lsi-empty" };
+  const txt = `${nmKg.toFixed(2)} Nm/kg`;
+  if (nmKg >= 3.0) return { text: `${txt} · RTS >= 3.0 ✓`, cls: "lsi-high" };
+  if (nmKg >= 2.5) return { text: `${txt} · 6. Ay >= 2.5 ✓`, cls: "lsi-mid" };
+  return { text: `${txt} · < 2.5 Nm/kg`, cls: "lsi-low" };
+}
+
+function hqBadge(hq) {
+  if (hq === null) return { text: "H/Q: —", cls: "lsi-empty" };
+  const txt = `H/Q ${hq.toFixed(2)} (%${Math.round(hq * 100)})`;
+  if (hq >= 0.6) return { text: `${txt} · RTS >= 0.60 ✓`, cls: "lsi-high" };
+  if (hq >= 0.55) return { text: `${txt} · 6. Ay >= 0.55 ✓`, cls: "lsi-mid" };
+  return { text: `${txt} · < 0.55`, cls: "lsi-low" };
+}
+
+function renderClinicalProfileBanner() {
+  const host = $("clinical-profile-card");
+  if (!host) return;
+  const monthsNow = postOpMonthsForDate(new Date());
+  const weeksNow = postOpWeekForDate(new Date());
+  host.innerHTML = `
+    <div class="clin-profile-grid">
+      <div class="clin-profile-item">
+        <span class="clin-profile-icon">${icon("calendar")}</span>
+        <div>
+          <small>AMELİYAT TARİHİ &amp; SÜRE</small>
+          <strong>${esc(CLINICAL_PROFILE.surgeryDate)} · Post-Op ${weeksNow}. Hf (~${monthsNow} Ay)</strong>
+        </div>
+      </div>
+      <div class="clin-profile-item">
+        <span class="clin-profile-icon">${icon("shield")}</span>
+        <div>
+          <small>CERRAHİ &amp; GREFT TİPİ</small>
+          <strong>${esc(CLINICAL_PROFILE.graftType)}</strong>
+        </div>
+      </div>
+      <div class="clin-profile-item">
+        <span class="clin-profile-icon">${icon("activity")}</span>
+        <div>
+          <small>SPORCU PROFİLİ &amp; RTC TABANI</small>
+          <strong>${esc(CLINICAL_PROFILE.athlete)} · Maç Tabanı: &gt;= ${CLINICAL_PROFILE.minRtcMonths}. Ay</strong>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderProClinicalCard() {
+  const host = $("pro-clinical-card");
+  if (!host) return;
+  const cm = getUnifiedClinicalMetrics();
+  const ct = cm.ct;
+
+  const q60b = lsiBadge(cm.iso60QuadLsi);
+  const q60rel = nmKgBadge(cm.iso60QuadRel);
+  const q180b = lsiBadge(cm.iso180QuadLsi);
+  const q180rel = nmKgBadge(cm.iso180QuadRel);
+  const h60b = lsiBadge(cm.iso60HamLsi);
+  const hq60b = hqBadge(cm.hq60);
+  const h180b = lsiBadge(cm.iso180HamLsi);
+  const hq180b = hqBadge(cm.hq180);
+  const cmjb = lsiBadge(cm.slCmjLsi);
+  const rsib = lsiBadge(cm.djRsiLsi);
+
+  const hopBadge = (valStr) => {
+    const n = valStr !== undefined && valStr !== "" ? Number(valStr) : null;
+    return lsiBadge(Number.isFinite(n) && n > 0 ? n : null);
+  };
+
+  const romGroups = [
+    {
+      field: "hyperExt",
+      label: "Hiper-ekstansiyon Simetrisi",
+      opts: [
+        { val: "equal", label: "Eşit", ok: true },
+        { val: "deficit", label: "Açık Var", ok: false },
+      ],
+    },
+    {
+      field: "fullFlex",
+      label: "Tam Fleksiyon",
+      opts: [
+        { val: "equal", label: "Eşit", ok: true },
+        { val: "limited", label: "Kısıtlı", ok: false },
+      ],
+    },
+    {
+      field: "effusion",
+      label: "Eklem Şişliği (Efüzyon)",
+      opts: [
+        { val: "none", label: "Yok", ok: true },
+        { val: "present", label: "Var", ok: false },
+      ],
+    },
+  ];
+
+  const hasAnyPro = Object.keys(ct).length > 0;
+
+  host.innerHTML = `
+    <details class="pro-clinical-collapse" id="pro-clinical-details" ${hasAnyPro ? "open" : "open"}>
+      <summary class="pro-clinical-summary">
+        <div>
+          <span class="warmup-tag">6. AY ARA KONTROL &amp; RTS FİNAL LABORATUVAR PANELİ · ${CLINICAL_PROFILE.weightKg} KG BAZLI</span>
+          <h2>6. Ay &amp; RTS Pro Klinik Testleri (İzokinetik &amp; Force Plate)</h2>
+        </div>
+        <div class="pro-summary-pills">
+          <span class="lsi-pill ${q60b.cls}">${cm.iso60QuadLsi !== null ? `Iso60 Q-LSI %${cm.iso60QuadLsi.toFixed(1)}` : "İzokinetik Bekleniyor"}</span>
+          <span class="chevron">${icon("chevron")}</span>
+        </div>
+      </summary>
+      <div class="pro-clinical-body">
+        <p class="small">Smart Dropdown menülerinden klinik ölçüm değerlerini seç (veya Özel... ile tam ondalık gir). LSI %, ${CLINICAL_PROFILE.weightKg} kg üzerinden rölatif tork (Nm/kg) ve H/Q oranı otomatik hesaplanır.</p>
+
+        <div class="pro-test-grid">
+          <!-- 1. Isokinetic 60 & 180 Quad -->
+          <div class="pro-test-box">
+            <h3>İzokinetik Kuadriseps (60°/sn &amp; 180°/sn)</h3>
+            <p class="pro-target-hint">Hedef: 6. Ay LSI &gt;= %85 &amp; &gt;= 2.5 Nm/kg · RTS LSI &gt;= %90–95 &amp; &gt;= 3.0 Nm/kg</p>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">60°/sn Tepe Torku (Nm)</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("iso60QuadR", ct.iso60QuadR, CLINICAL_PRESETS.iso60Quad, "Nm", "İzokinetik 60 derece kuadriseps sağ tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("iso60QuadL", ct.iso60QuadL, CLINICAL_PRESETS.iso60Quad, "Nm", "İzokinetik 60 derece kuadriseps sol tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${q60b.cls}">${esc(q60b.text)}</span>
+                <span class="lsi-pill ${q60rel.cls}">${esc(q60rel.text)}</span>
+              </div>
+            </div>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">180°/sn Tepe Torku (Nm)</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("iso180QuadR", ct.iso180QuadR, CLINICAL_PRESETS.iso180Quad, "Nm", "İzokinetik 180 derece kuadriseps sağ tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("iso180QuadL", ct.iso180QuadL, CLINICAL_PRESETS.iso180Quad, "Nm", "İzokinetik 180 derece kuadriseps sol tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${q180b.cls}">${esc(q180b.text)}</span>
+                <span class="lsi-pill ${q180rel.cls}">${esc(q180rel.text)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Hamstring & H/Q Ratio -->
+          <div class="pro-test-box">
+            <h3>İzokinetik Hamstring &amp; H/Q Oranı</h3>
+            <p class="pro-target-hint">Hedef: LSI &gt;= %90 · H/Q Oranı &gt;= 0.55 (6. Ay) · &gt;= 0.60 (RTS)</p>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">60°/sn Hamstring Torku (Nm)</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("iso60HamR", ct.iso60HamR, CLINICAL_PRESETS.iso60Ham, "Nm", "İzokinetik 60 derece hamstring sağ tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("iso60HamL", ct.iso60HamL, CLINICAL_PRESETS.iso60Ham, "Nm", "İzokinetik 60 derece hamstring sol tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${h60b.cls}">${esc(h60b.text)}</span>
+                <span class="lsi-pill ${hq60b.cls}">${esc(hq60b.text)}</span>
+              </div>
+            </div>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">180°/sn Hamstring Torku (Nm)</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("iso180HamR", ct.iso180HamR, CLINICAL_PRESETS.iso180Ham, "Nm", "İzokinetik 180 derece hamstring sağ tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("iso180HamL", ct.iso180HamL, CLINICAL_PRESETS.iso180Ham, "Nm", "İzokinetik 180 derece hamstring sol tepe torku", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${h180b.cls}">${esc(h180b.text)}</span>
+                <span class="lsi-pill ${hq180b.cls}">${esc(hq180b.text)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Vertical Power & Reactivity (Force Plate) -->
+          <div class="pro-test-box">
+            <h3>Dikey Güç &amp; Reaktiflik (Force Plate)</h3>
+            <p class="pro-target-hint">Hedef: SL-CMJ &amp; Tek Bacak Drop Jump RSI LSI &gt;= %90</p>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">Tek Bacak Dikey Sıçrama (SL-CMJ · cm)</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("slCmjR", ct.slCmjR, CLINICAL_PRESETS.slCmj, "cm", "Tek bacak dikey sıçrama SL-CMJ sağ cm", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("slCmjL", ct.slCmjL, CLINICAL_PRESETS.slCmj, "cm", "Tek bacak dikey sıçrama SL-CMJ sol cm", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${cmjb.cls}">${esc(cmjb.text)}</span>
+              </div>
+            </div>
+            <div class="pro-limb-pair-block">
+              <span class="pro-sub-label">Tek Bacak Drop Jump RSI</span>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                ${renderClinicalSelectControl("djRsiR", ct.djRsiR, CLINICAL_PRESETS.djRsi, "RSI", "Tek bacak drop jump RSI sağ", "data-clin-field")}
+              </div>
+              <div class="pro-limb-row">
+                <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                ${renderClinicalSelectControl("djRsiL", ct.djRsiL, CLINICAL_PRESETS.djRsi, "RSI", "Tek bacak drop jump RSI sol", "data-clin-field")}
+              </div>
+              <div class="pro-badges-row">
+                <span class="lsi-pill ${rsib.cls}">${esc(rsib.text)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Horizontal Hop Battery & Joint/ROM Confirmation -->
+          <div class="pro-test-box">
+            <h3>Yatay Hop Bataryası &amp; Eklem / ROM Teyidi</h3>
+            <p class="pro-target-hint">Hedef: Tüm Hop LSI &gt;= %90 · Tam ROM Simetrisi · Sıfır Şişlik</p>
+            <div class="pro-hop-list">
+              ${[
+                { key: "singleHopLsi", label: "Single Hop LSI (%)" },
+                { key: "tripleHopLsi", label: "Triple Hop LSI (%)" },
+                { key: "crossoverHopLsi", label: "Crossover Hop LSI (%)" },
+              ]
+                .map((h) => {
+                  const hb = hopBadge(ct[h.key]);
+                  return `
+                    <div class="pro-hop-row">
+                      <span>${esc(h.label)}</span>
+                      ${renderClinicalSelectControl(h.key, ct[h.key], CLINICAL_PRESETS.hopLsi, "%", h.label, "data-clin-field")}
+                      <span class="lsi-pill ${hb.cls}">${ct[h.key] ? `%${esc(ct[h.key])}` : "—"}</span>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+            <div class="pro-rom-list">
+              ${romGroups
+                .map(
+                  (g) => `
+                  <div class="pro-rom-row">
+                    <span>${esc(g.label)}</span>
+                    <div class="tissue-chips" role="group" aria-label="${esc(g.label)}">
+                      ${g.opts
+                        .map((o) => {
+                          const active = ct[g.field] === o.val;
+                          const cls = active
+                            ? o.ok
+                              ? "is-active-ok"
+                              : "is-active-alert"
+                            : "";
+                          return `<button type="button" class="tissue-chip ${cls}" data-clin-enum="${g.field}" data-val="${o.val}" aria-pressed="${active}">${esc(o.label)}</button>`;
+                        })
+                        .join("")}
+                    </div>
+                  </div>
+                `,
+                )
+                .join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+function renderPromsGuardrailOnly() {
+  const wrap = $("proms-guardrail-slot");
+  if (!wrap) return;
+  const cm = getUnifiedClinicalMetrics();
+  const rsiScore = cm.aclRsi.total;
+  const nineMonthsMet = isNineMonthsPostOp(new Date());
+  const quadBelow90 = cm.quadLsi === null || cm.quadLsi < 90;
+  const showGuardrail =
+    rsiScore !== null && rsiScore >= 75 && (quadBelow90 || !nineMonthsMet);
+  wrap.hidden = !showGuardrail;
+  wrap.innerHTML = showGuardrail
+    ? `<div class="proms-guardrail-banner" role="note">${icon("alert")}<span><strong>Aşırı Özgüven Korkuluğu:</strong> Zihinsel hazırlık biyolojik/fiziksel eşiklerin önünde — kararları hisle değil objektif testlerle ver.</span></div>`
+    : "";
+}
+
+function renderPromsCard() {
+  const host = $("proms-card");
+  if (!host) return;
+  const cm = getUnifiedClinicalMetrics();
+  const proms = data.proms || {};
+  const items = proms.items || {};
+  const rsi = cm.aclRsi;
+  const ikdcVal = cm.ikdc;
+
+  const rsiBadgeCls =
+    rsi.total === null
+      ? "lsi-empty"
+      : rsi.total >= 80
+        ? "lsi-high"
+        : rsi.total >= 75
+          ? "lsi-mid"
+          : "lsi-warn";
+  const ikdcBadge =
+    ikdcVal === null
+      ? { text: "IKDC-SKF girilmedi", cls: "lsi-empty" }
+      : ikdcVal >= 85
+        ? { text: `${ikdcVal}/100 · RTS >= 85 ✓`, cls: "lsi-high" }
+        : ikdcVal >= 70
+          ? { text: `${ikdcVal}/100 · 6. Ay >= 70 ✓`, cls: "lsi-mid" }
+          : ikdcVal >= 64
+            ? { text: `${ikdcVal}/100 · Koşu >= 64 ✓`, cls: "lsi-warn" }
+            : { text: `${ikdcVal}/100 · < 64`, cls: "lsi-low" };
+
+  const lowText = rsi.lowItems.length
+    ? rsi.lowItems.map((x) => `${x.code}=${x.val}`).join(", ")
+    : "Tüm maddeler >= 8";
+
+  host.innerHTML = `
+    <div class="section-line">
+      <h2>Psikolojik &amp; Subjektif Takip — PROMs (ACL-RSI &amp; IKDC-SKF)</h2>
+      <span>Ölçüm: ${esc(proms.date || "2027-01-01")} · Sonraki Hedef: ${esc(proms.nextDate || "2027-02-01")} (Ayda 1)</span>
+    </div>
+    <div id="proms-guardrail-slot"></div>
+    <div class="proms-kpi-grid">
+      <div class="proms-kpi-box is-primary-kpi">
+        <span class="proms-kpi-label">ACL-RSI TOPLAM SKOR</span>
+        <strong class="proms-kpi-score">${rsi.total !== null ? `${rsi.total.toFixed(1)} <small>/ 100</small>` : "—"}</strong>
+        <span class="lsi-pill ${rsiBadgeCls}">${rsi.total !== null ? (rsi.total >= 80 ? "RTC >= 80 Bandı ✓" : rsi.total >= 75 ? "RTT >= 75 Bandı ✓" : "Gelişiyor") : "12 Madde Seç"}</span>
+      </div>
+      ${ACLRSI_SUBSCALES.map((sub) => {
+        const val = rsi.subscales[sub.id];
+        return `
+          <div class="proms-kpi-box">
+            <span class="proms-kpi-label">${esc(sub.label)} <small>(${esc(sub.codeLabel)})</small></span>
+            <strong class="proms-kpi-sub">${val !== null ? val.toFixed(1) : "—"}</strong>
+            <small class="proms-sub-note">${sub.id === "emotion" ? `Odak: ${esc(lowText)}` : "Alt boyut (/100)"}</small>
+          </div>
+        `;
+      }).join("")}
+      <div class="proms-kpi-box">
+        <span class="proms-kpi-label">IKDC-SKF (/100)</span>
+        <div class="proms-ikdc-control">
+          ${renderClinicalSelectControl("proms_ikdc", proms.ikdc, CLINICAL_PRESETS.ikdc, "/100", "IKDC-SKF subjektif diz fonksiyon skoru", "data-prom-ikdc")}
+        </div>
+        <span class="lsi-pill ${ikdcBadge.cls}">${esc(ikdcBadge.text)}</span>
+      </div>
+    </div>
+    <p class="small proms-thresholds-line">
+      <strong>Klinik Eşikler:</strong> IKDC Koşu Konforu <b>&gt;= 64</b> · 6. Ay Faz 3B <b>IKDC &gt;= 70</b> · Faz 4A RTT <b>ACL-RSI &gt;= 75</b> · Faz 4B RTC <b>ACL-RSI &gt;= 80 &amp; IKDC &gt;= 85</b> · Odak Maddeler: <b>${esc(lowText)}</b>
+    </p>
+    <details class="aclrsi-details">
+      <summary class="aclrsi-summary">
+        <span>ACL-RSI 12 Maddeyi Güncelle (0–10 Smart Dropdown · Ayda 1 Ölçüm)</span>
+        <span class="chevron">${icon("chevron")}</span>
+      </summary>
+      <div class="aclrsi-body">
+        <div class="aclrsi-dates-row">
+          <label>Ölçüm Tarihi<input type="date" data-prom-date="date" value="${esc(proms.date || "2027-01-01")}" /></label>
+          <label>Sonraki Ölçüm Hedefi<input type="date" data-prom-date="nextDate" value="${esc(proms.nextDate || "2027-02-01")}" /></label>
+        </div>
+        <div class="aclrsi-items-grid">
+          ${ACLRSI_ITEMS.map((it) => {
+            const cur = items[it.id] ?? "";
+            const isLow = cur !== "" && Number(cur) <= 7;
+            return `
+              <div class="aclrsi-item-row ${isLow ? "is-low-item" : ""}">
+                <div class="aclrsi-item-text">
+                  <span class="aclrsi-code">${esc(it.code)} · ${esc(it.subscale)}</span>
+                  <strong>${esc(it.question)}</strong>
+                </div>
+                <select class="set-select aclrsi-select" data-aclrsi-item="${it.id}" aria-label="${esc(it.code)} ${esc(it.question)}">
+                  <option value="">—</option>
+                  ${Array.from({ length: 11 }, (_, v) => {
+                    const sv = String(v);
+                    const lbl =
+                      v === 10
+                        ? "10 (Tam Güven)"
+                        : v === 0
+                          ? "0 (Yüksek Kaygı)"
+                          : sv;
+                    return `<option value="${sv}" ${cur === sv ? "selected" : ""}>${esc(lbl)}</option>`;
+                  }).join("")}
+                </select>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    </details>
+  `;
+  renderPromsGuardrailOnly();
 }
 
 function renderProgram() {
@@ -1813,6 +2711,8 @@ function renderProgram() {
   const todayPostOp = postOpWeekForDate(new Date());
   const todayProg = programWeekForDate(new Date(), data.startDate);
   const phase3bUnlocked = !!data.criteria?.iso_6m_lsi85;
+
+  renderClinicalProfileBanner();
 
   $("program-days").innerHTML =
     '<div class="program-grid">' +
@@ -1955,39 +2855,46 @@ function renderProgram() {
   if ($("lsi-clinical-card")) {
     $("lsi-clinical-card").innerHTML = `
       <div class="section-line">
-        <h2>LSI Kuvvet Simetrisi &amp; Klinik Test Takibi</h2>
+        <h2>Salon 8–10RM LSI Kuvvet Simetrisi &amp; Aktif Kısıtlamalar</h2>
         <span>Epley 1RM: kg × (1 + tekrar / 30) · LSI: (Sağ / Sol) × 100</span>
       </div>
-      <p class="small">Salon 8–10RM Ön Test Hesaplayıcı: Sağ (ameliyatlı) ve Sol bacak değerlerini girerek güncel kuvvet simetrini takip et.</p>
-      <div class="lsi-table" role="group" aria-label="Salon 8-10RM LSI Ön Test Hesaplayıcı">
-        <div class="lsi-header">
-          <span>HAREKET</span>
-          <span>SAĞ (KG × TEKRAR)</span>
-          <span>SOL (KG × TEKRAR)</span>
-          <span>TAHMİNİ 1RM &amp; LSI</span>
-        </div>
+      <p class="small">Salon 8–10RM Ön Test Hesaplayıcı: Üst satıra <strong>Sağ (Ameliyatlı)</strong>, alt satıra <strong>Sol (Sağlam)</strong> bacak değerlerini girerek güncel kuvvet simetrini takip et.</p>
+      <div class="lsi-table lsi-stacked-table" role="group" aria-label="Salon 8-10RM LSI Ön Test Hesaplayıcı">
         ${LSI_TEST_EXERCISES.map((ex) => {
           const rec = data.lsiTests?.[ex.id] || {};
           const { r1, l1, lsi } = calcLsiMetrics(rec);
           const b = lsiBadge(lsi);
           return `
-            <div class="lsi-row">
+            <div class="lsi-row lsi-row-stacked">
               <div class="lsi-ex-name">
                 <strong>${esc(ex.name)}</strong>
                 <small>${esc(ex.muscle)}</small>
+                ${
+                  ex.clinicalNote
+                    ? `<p class="lsi-clinical-subnote">${esc(ex.clinicalNote)}</p>`
+                    : ""
+                }
               </div>
-              <div class="lsi-pair">
-                <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="rKg" value="${esc(rec.rKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sağ bacak ağırlık (kg)" />
-                <span>×</span>
-                <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="rReps" value="${esc(rec.rReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sağ bacak tekrar" />
-              </div>
-              <div class="lsi-pair">
-                <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="lKg" value="${esc(rec.lKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sol bacak ağırlık (kg)" />
-                <span>×</span>
-                <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="lReps" value="${esc(rec.lReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sol bacak tekrar" />
+              <div class="lsi-limbs-stack">
+                <div class="lsi-limb-line">
+                  <span class="lsi-limb-tag is-op">Sağ (Ameliyatlı)</span>
+                  <div class="lsi-pair">
+                    <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="rKg" value="${esc(rec.rKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sağ ameliyatlı bacak ağırlık (kg)" />
+                    <span>×</span>
+                    <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="rReps" value="${esc(rec.rReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sağ ameliyatlı bacak tekrar" />
+                  </div>
+                </div>
+                <div class="lsi-limb-line">
+                  <span class="lsi-limb-tag is-healthy">Sol (Sağlam)</span>
+                  <div class="lsi-pair">
+                    <input type="number" inputmode="decimal" min="0" step="any" data-lsi-ex="${ex.id}" data-lsi-field="lKg" value="${esc(rec.lKg || "")}" placeholder="kg" aria-label="${esc(ex.name)} sol sağlam bacak ağırlık (kg)" />
+                    <span>×</span>
+                    <input type="number" inputmode="numeric" min="0" step="1" data-lsi-ex="${ex.id}" data-lsi-field="lReps" value="${esc(rec.lReps || "")}" placeholder="tekrar" aria-label="${esc(ex.name)} sol sağlam bacak tekrar" />
+                  </div>
+                </div>
               </div>
               <div class="lsi-output">
-                <small>Sağ: <b data-lsi-r1="${ex.id}">${r1 ? `${r1.toFixed(1)} kg` : "—"}</b> · Sol: <b data-lsi-l1="${ex.id}">${l1 ? `${l1.toFixed(1)} kg` : "—"}</b></small>
+                <small>Sağ 1RM: <b data-lsi-r1="${ex.id}">${r1 ? `${r1.toFixed(1)} kg` : "—"}</b> · Sol 1RM: <b data-lsi-l1="${ex.id}">${l1 ? `${l1.toFixed(1)} kg` : "—"}</b></small>
                 <span class="lsi-pill ${b.cls}" data-lsi-result="${ex.id}">${esc(b.text)}</span>
               </div>
             </div>
@@ -1996,11 +2903,11 @@ function renderProgram() {
       </div>
       <p id="lsi-avg-summary" class="lsi-avg-line"></p>
       <div class="lsi-warning-note" role="note">
-        <strong>Klinik Uyarı:</strong> Salonda makine ağırlıklarıyla H/Q oranı hesaplanmaz, sadece Sağ/Sol LSI kıyaslanır. H/Q tork oranı yalnızca klinik izokinetik dinamometre ölçümüyle belirlenir.
+        <strong>Klinik Uyarı:</strong> Salonda makine ağırlıklarıyla H/Q oranı hesaplanmaz, sadece Sağ/Sol LSI kıyaslanır. H/Q tork oranı ve Nm/kg değerleri aşağıdaki 6. Ay &amp; RTS Pro Klinik Testleri panelinde izokinetik ölçümle takip edilir.
       </div>
       <div class="clinical-grid">
         <div class="clinical-milestones-box">
-          <h3>Klinik Kilometre Taşları (İzokinetik &amp; Sıçrama)</h3>
+          <h3>Klinik Kilit Kapıları (6. Ay Faz 3B · 8. Ay RTT · &gt;= 9. Ay RTC)</h3>
           <div class="criteria-list">
             ${CLINICAL_MILESTONES.map((m) => {
               const checked = !!data.criteria?.[m.id];
@@ -2029,6 +2936,9 @@ function renderProgram() {
     `;
     updateLsiResultsOnly();
   }
+
+  renderProClinicalCard();
+  renderPromsCard();
 
   if ($("return-ramp-card")) {
     $("return-ramp-card").innerHTML = `
@@ -2133,7 +3043,7 @@ function renderProgram() {
                               <div class="subphase-pills">
                                 <span class="phase-pill ${isLocked ? "is-locked" : "is-active"}">${
                                   sp.status === "locked" && !isLocked
-                                    ? "FAZ 3B — KİLİT AÇILDI ✓"
+                                    ? esc(sp.unlockedBadge || `FAZ ${sp.code} — KİLİT AÇILDI ✓`)
                                     : esc(sp.badge)
                                 }</span>
                                 <span class="stage-score">${spDone}/${sp.criteria.length}</span>
@@ -2695,6 +3605,78 @@ document.addEventListener("click", async (e) => {
     );
     return;
   }
+  if (b.dataset.exitClinCustom) {
+    const fKey = b.dataset.exitClinCustom;
+    customClinicalFields.delete(fKey);
+    if (fKey === "proms_ikdc") renderPromsCard();
+    else renderProClinicalCard();
+    return;
+  }
+  if (b.dataset.clinEnum) {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const field = b.dataset.clinEnum;
+    const val = b.dataset.val;
+    data.clinicalTests ??= {};
+    if (data.clinicalTests[field] === val) delete data.clinicalTests[field];
+    else data.clinicalTests[field] = val;
+    persist();
+    renderProClinicalCard();
+    return;
+  }
+  if (b.dataset.tissueChip) {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const field = b.dataset.tissueChip;
+    const val = b.dataset.val;
+    mutate((s) => {
+      if (s[field] === val) delete s[field];
+      else s[field] = val;
+    });
+    renderTissueResponseCard();
+    renderHeroDashboard();
+    return;
+  }
+  if (b.dataset.maxLsiToggle) {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    mutate((s) => {
+      if (s.maxLsiTest) delete s.maxLsiTest;
+      else s.maxLsiTest = true;
+    });
+    renderTissueResponseCard();
+    renderLoadConflictBanner();
+    return;
+  }
+  if (b.dataset.angleEx && b.dataset.angleVal) {
+    if (blocked) {
+      toast("Kayıt kurtarılana kadar düzenleme kapalı.");
+      return;
+    }
+    const exId = b.dataset.angleEx;
+    const hasEntries = recorded(session()).some(([ek]) =>
+      ek.startsWith(exId + "-"),
+    );
+    if (hasEntries) {
+      toast("Set kaydı girildikten sonra mod seçimi kilitlidir.");
+      return;
+    }
+    const nextVal = b.dataset.angleVal;
+    mutate((s) => {
+      s.alts ??= {};
+      if (nextVal === EXERCISES[exId].name) delete s.alts[exId];
+      else s.alts[exId] = nextVal;
+    });
+    renderTraining();
+    $("exercise-" + exId).open = true;
+    return;
+  }
   if (b.dataset.exitCustom) {
     const cellKey = b.dataset.exitCustom;
     customCells.delete(cellKey);
@@ -2724,6 +3706,7 @@ document.addEventListener("click", async (e) => {
       }
     });
     renderRunningCard();
+    renderLoadConflictBanner();
     renderHeroDashboard();
     toast(
       clearing
@@ -2855,6 +3838,122 @@ document.addEventListener("click", async (e) => {
 
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if (t.id === "run-level-select") {
+    if (blocked) return;
+    const level = t.value;
+    mutate((s) => {
+      if (!level) {
+        delete s.runLevel;
+      } else {
+        s.runLevel = level;
+        if (!s.date) s.date = new Date().toLocaleDateString("en-CA");
+      }
+    });
+    renderRunningCard();
+    renderLoadConflictBanner();
+    renderHeroDashboard();
+    toast(
+      level
+        ? `${formatRunLevel(level)} bu seansa kaydedildi.`
+        : "Koşu protokolü seçimi temizlendi.",
+    );
+    return;
+  }
+  if (t.dataset?.tissueSelect) {
+    if (blocked) return;
+    const field = t.dataset.tissueSelect;
+    mutate((s) => {
+      if (!t.value) delete s[field];
+      else s[field] = t.value;
+    });
+    renderTissueResponseCard();
+    renderHeroDashboard();
+    return;
+  }
+  if (t.dataset?.maintPresc) {
+    if (blocked) return;
+    const itemId = t.dataset.maintPresc;
+    const planned = isoOf(plannedDate(ui.week, ui.day));
+    mutate((s) => {
+      s.maintPresc ??= {};
+      s.maintPresc[itemId] = t.value;
+      s[itemId] = true;
+      s.maintenance = true;
+      delete s.skipped;
+      if (!s.date) s.date = planned;
+    });
+    renderTraining();
+    return;
+  }
+  if (t.dataset?.clinField && !t.dataset?.clinCustom) {
+    if (blocked) return;
+    const fKey = t.dataset.clinField;
+    if (t.value === CUSTOM_SENTINEL) {
+      customClinicalFields.add(fKey);
+      renderProClinicalCard();
+      document
+        .querySelector(`[data-clin-field="${fKey}"][data-clin-custom="1"]`)
+        ?.focus();
+      return;
+    }
+    data.clinicalTests ??= {};
+    if (!t.value) delete data.clinicalTests[fKey];
+    else data.clinicalTests[fKey] = t.value;
+    persist();
+    renderProClinicalCard();
+    renderPromsGuardrailOnly();
+    renderHeroDashboard();
+    return;
+  }
+  if (t.dataset?.promIkdc && !t.dataset?.clinCustom) {
+    if (blocked) return;
+    if (t.value === CUSTOM_SENTINEL) {
+      customClinicalFields.add("proms_ikdc");
+      renderPromsCard();
+      document
+        .querySelector(`[data-prom-ikdc="proms_ikdc"][data-clin-custom="1"]`)
+        ?.focus();
+      return;
+    }
+    data.proms ??= {};
+    if (!t.value) delete data.proms.ikdc;
+    else data.proms.ikdc = t.value;
+    persist();
+    renderPromsCard();
+    return;
+  }
+  if (t.dataset?.aclrsiItem) {
+    if (blocked) return;
+    const itemKey = t.dataset.aclrsiItem;
+    data.proms ??= {};
+    data.proms.items ??= {};
+    if (t.value === "") delete data.proms.items[itemKey];
+    else data.proms.items[itemKey] = t.value;
+    persist();
+    const detailsOpen = !!document.querySelector(".aclrsi-details")?.open;
+    renderPromsCard();
+    if (detailsOpen) {
+      const det = document.querySelector(".aclrsi-details");
+      if (det) det.open = true;
+    }
+    renderHeroDashboard();
+    return;
+  }
+  if (t.dataset?.promDate) {
+    if (blocked) return;
+    const df = t.dataset.promDate;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return;
+    data.proms ??= {};
+    data.proms[df] = t.value;
+    persist();
+    const detailsOpen = !!document.querySelector(".aclrsi-details")?.open;
+    renderPromsCard();
+    if (detailsOpen) {
+      const det = document.querySelector(".aclrsi-details");
+      if (det) det.open = true;
+    }
+    return;
+  }
   if (t.dataset?.maintItem) {
     if (blocked) return;
     const itemId = t.dataset.maintItem;
@@ -2921,6 +4020,44 @@ document.addEventListener("change", (e) => {
 
 document.addEventListener("input", (e) => {
   const t = e.target;
+  if (t.dataset?.clinCustom && t.dataset?.clinField) {
+    if (blocked) return;
+    const fKey = t.dataset.clinField;
+    if (
+      !t.validity.valid ||
+      t.value.length > 20 ||
+      (t.value !== "" && (!Number.isFinite(Number(t.value)) || Number(t.value) < 0))
+    ) {
+      t.setAttribute("aria-invalid", "true");
+      return;
+    }
+    t.removeAttribute("aria-invalid");
+    data.clinicalTests ??= {};
+    if (t.value === "") delete data.clinicalTests[fKey];
+    else data.clinicalTests[fKey] = t.value;
+    persist();
+    renderPromsGuardrailOnly();
+    renderHeroDashboard();
+    return;
+  }
+  if (t.dataset?.clinCustom && t.dataset?.promIkdc) {
+    if (blocked) return;
+    const n = Number(t.value);
+    if (
+      !t.validity.valid ||
+      t.value.length > 10 ||
+      (t.value !== "" && (!Number.isFinite(n) || n < 0 || n > 100))
+    ) {
+      t.setAttribute("aria-invalid", "true");
+      return;
+    }
+    t.removeAttribute("aria-invalid");
+    data.proms ??= {};
+    if (t.value === "") delete data.proms.ikdc;
+    else data.proms.ikdc = t.value;
+    persist();
+    return;
+  }
   if (!t.dataset?.lsiEx || !t.dataset?.lsiField) return;
   if (blocked) return;
   if (!t.validity.valid || t.value.length > 20) {

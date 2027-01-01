@@ -1,4 +1,4 @@
-import { empty, normalize, merge, same } from "./sync-core.js?v=13";
+import { empty, normalize, merge, same } from "./sync-core.js?v=14";
 const $ = (id) => document.getElementById(id),
   app = window.fitnessApp,
   BASE = "fitness-cloud-base-v1";
@@ -83,13 +83,22 @@ function conflictDetails(result, local, remote, etag) {
     cooldown: "Seans sonu",
     skipped: "Spora gitmedim",
     maintenance: "Evde Bakım Modu",
+    maxLsiTest: "8–10RM LSI Maksimal Test",
+    antKneePain: "Diz Önü Sürtünme (Ağrılı Ark)",
+    achillesScore: "Sabah Aşil & Kalf Skoru",
+    jointSwelling: "Eklem Şişliği",
     maint_wall_sit: "Evde Bakım: Wall Sit",
-    maint_chair_bridge: "Evde Bakım: Tek Bacak Köprü",
+    maint_chair_bridge: "Evde Bakım: Uzun Kaldıraç Köprü",
+    maint_copenhagen: "Evde Bakım: Copenhagen Adductor",
+    maint_hip_abduction: "Evde Bakım: Yan Kalça Abdüksiyonu",
     maint_calf_iso: "Evde Bakım: İzometrik Parmak Ucu",
-    maint_step_split: "Evde Bakım: Step-Down / Split Squat",
+    maint_step_split: "Evde Bakım: Eksantrik Step-Down",
+    maintPresc: "Evde Bakım Set/Süre Seçimi",
     startDate: "Program başlangıç tarihi",
     criteria: "Aşama Kriteri",
     lsiTests: "LSI Ön Test",
+    clinicalTests: "6. Ay & RTS Pro Klinik Testleri",
+    proms: "PROMs (ACL-RSI & IKDC)",
   };
   const format = (v) =>
     v === undefined

@@ -164,6 +164,86 @@ test("Faz 3A run levels, default run_lvl_5 toggle, outdoor drill flags, drop_lan
   assert.equal(result.data.lsiTests.uni_leg_press.rKg, "60");
 });
 
+test("5th-month clinicalTests, proms (ACL-RSI & IKDC), 24h tissue response, 3b_cod and new gym exercises survive 3-way merge", () => {
+  const base = empty();
+  assert.equal(base.criteria.run_3a_cont, true);
+  assert.equal(base.criteria.run_3a_speed, true);
+  assert.equal(base.lsiTests.uni_leg_extension.rKg, "36");
+  assert.equal(base.lsiTests.uni_leg_curl.rKg, "32");
+  assert.equal(base.proms.date, "2027-01-01");
+  assert.equal(base.proms.items.m4, "7");
+  assert.equal(base.proms.items.m9, "6");
+
+  const local = structuredClone(base),
+    remote = structuredClone(base);
+
+  local.clinicalTests = {
+    date: "2027-01-30",
+    iso60QuadR: "240",
+    iso60QuadL: "280",
+    iso60HamR: "155",
+    iso60HamL: "160",
+    slCmjR: "18",
+    slCmjL: "20",
+    singleHopLsi: "88",
+    hyperExt: "equal",
+    fullFlex: "equal",
+    effusion: "none",
+  };
+  local.sessions["13-0"] = {
+    runLevel: "3b_cod",
+    maxLsiTest: true,
+    antKneePain: "1",
+    achillesScore: "2",
+    jointSwelling: "none",
+    maint_copenhagen: true,
+    maint_hip_abduction: true,
+    maintPresc: { maint_wall_sit: "4 × 45 sn (%65–70 Sağ)" },
+    entries: {
+      "mod_uni_leg_extension-0": { kg: "32", reps: "10", rir: "2", done: true },
+      "hip_abd_sl_rdl-0": { kg: "12.5", reps: "10", rir: "2", done: true },
+      "standing_gastroc_calf-0": { kg: "15", reps: "12", rir: "1", done: true },
+    },
+  };
+  local.sessions["13-1"] = {
+    entries: {
+      "prone_deep_leg_curl-0": { kg: "25", reps: "10", rir: "1", done: true },
+      "seated_soleus_calf-0": { kg: "30", reps: "15", rir: "1", done: true },
+    },
+  };
+  local.sessions["13-2"] = {
+    entries: {
+      "copenhagen_adductor-0": { kg: "0", reps: "30", done: true },
+    },
+  };
+
+  remote.proms.ikdc = "74";
+  remote.proms.items.m9 = "8";
+
+  const merged = merge(base, local, remote);
+  assert.equal(merged.conflicts.length, 0);
+  assert.equal(merged.data.clinicalTests.iso60QuadR, "240");
+  assert.equal(merged.data.clinicalTests.effusion, "none");
+  assert.equal(merged.data.proms.ikdc, "74");
+  assert.equal(merged.data.proms.items.m9, "8");
+  assert.equal(merged.data.proms.items.m4, "7");
+  assert.equal(merged.data.sessions["13-0"].runLevel, "3b_cod");
+  assert.equal(merged.data.sessions["13-0"].antKneePain, "1");
+  assert.equal(merged.data.sessions["13-0"].achillesScore, "2");
+  assert.equal(
+    merged.data.sessions["13-0"].maintPresc.maint_wall_sit,
+    "4 × 45 sn (%65–70 Sağ)",
+  );
+  assert.equal(
+    merged.data.sessions["13-1"].entries["prone_deep_leg_curl-0"].kg,
+    "25",
+  );
+  assert.equal(
+    merged.data.sessions["13-2"].entries["copenhagen_adductor-0"].reps,
+    "30",
+  );
+});
+
 test("unsupported sets, invalid runLevel and corrupt imports are rejected rather than silently truncated", () => {
   const d = empty();
   d.sessions["1-0"] = { entries: { "leg_press_ecc-20": { kg: "20" } } };

@@ -1253,6 +1253,149 @@ const EXERCISE_VISUALS = {
       <text x="172" y="130" fill="#fb7185" font-size="9" font-weight="700">A2) Overhead Triceps Ext.</text>
     </svg>`,
   },
+
+  // =========================================================
+  // 5. AY OPTİMİZASYONU: MODİFİYE OKC, PRONE DERİN CURL, SOLEUS/GASTROC & COPENHAGEN
+  // =========================================================
+  mod_uni_leg_extension: {
+    turkishTitle: "Modifiye Tek Bacak Leg Extension (90°–40° / 60°–70° İzometrik)",
+    equipment: "Leg Extension Makinesi · Patellofemoral Ağrılı Ark Koruması",
+    cues: [
+      "90°–40° ağrısız aralıkta 8–10 kontrollü tekrar",
+      "Hassas günde 60°–70° sabit açıda 30–45 sn izometrik",
+      "Önce sağ (ameliyatlı) bacak · 3 sn yavaş iniş",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <path d="M44 34 L44 92 L100 92" fill="none" stroke="#71717a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="56" y1="92" x2="48" y2="124" stroke="#52525b" stroke-width="4"/>
+      <line x1="90" y1="92" x2="98" y2="124" stroke="#52525b" stroke-width="4"/>
+      <circle cx="58" cy="28" r="8" fill="#e4e4e7"/>
+      <line x1="56" y1="38" x2="56" y2="85" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <line x1="56" y1="84" x2="116" y2="84" stroke="#e11d48" stroke-width="10" stroke-linecap="round"/>
+      <line x1="116" y1="84" x2="116" y2="124" stroke="#52525b" stroke-width="5" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <!-- Pain-free 40-60 deg protected arc -->
+      <line x1="116" y1="84" x2="156" y2="98" stroke="#f4f4f6" stroke-width="6" stroke-linecap="round"/>
+      <path d="M124 120 A36 36 0 0 0 156 100" fill="none" stroke="#34d399" stroke-width="3"/>
+      <circle cx="116" cy="84" r="5" fill="#fb7185"/>
+      <text x="174" y="42" fill="#f4f4f6" font-size="9.5" font-weight="700">MODİFİYE LEG EXTENSION</text>
+      <text x="174" y="59" fill="#34d399" font-size="9" font-weight="600">90°–40° veya 60°–70° İzometrik</text>
+      <text x="174" y="76" fill="#a1a1aa" font-size="8.8">Patellofemoral ağrılı ark korumalı</text>
+    </svg>`,
+  },
+  prone_deep_leg_curl: {
+    turkishTitle: "Yüzüstü (Prone) Derin Fleksiyon Leg Curl (>90°)",
+    equipment: "Lying (Prone) Leg Curl Makinesi · Tek Bacak Derin Açı",
+    cues: [
+      "Hamstring otogreftinin >90° derin açı eksiğini kapatır",
+      "Kalça sehpadan kalkmadan topuğu kalçaya çek (1 sn sık)",
+      "3 sn yavaş eksantrik iniş · Önce sağ bacak",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="26" y1="98" x2="158" y2="94" stroke="#71717a" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="38" cy="82" r="7" fill="#e4e4e7"/>
+      <line x1="48" y1="88" x2="106" y2="88" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <!-- Thigh & deep >90 deg flexed shin -->
+      <line x1="106" y1="88" x2="152" y2="92" stroke="#e11d48" stroke-width="9" stroke-linecap="round"/>
+      <line x1="152" y1="92" x2="128" y2="48" stroke="#f4f4f6" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="152" cy="92" r="5" fill="#fb7185"/>
+      <text x="114" y="42" fill="#fb7185" font-size="9" font-weight="700">&gt;90°</text>
+      <text x="172" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">PRONE DERİN LEG CURL</text>
+      <text x="172" y="61" fill="#fb7185" font-size="9" font-weight="600">&gt;90° İç Hamstring Kapatma</text>
+      <text x="172" y="78" fill="#a1a1aa" font-size="8.8">Tepede 1 sn tut · 3 sn yavaş sal</text>
+    </svg>`,
+  },
+  seated_soleus_calf: {
+    turkishTitle: "Oturarak Soleus Calf Raise (Diz 90° Bükülü)",
+    equipment: "Seated Calf Raise Makinesi veya Diz Üstü Dambıl",
+    cues: [
+      "Diz 90° bükülüyken yük doğrudan Soleus ve Aşil'dedir",
+      "Koşu ve ani yavaşlama (frenleme) şok emici zırhı",
+      "Tepede 2 sn sık, 3 sn kontrollü indir",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <path d="M48 40 L48 92 L92 92" fill="none" stroke="#71717a" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="62" cy="30" r="7.5" fill="#e4e4e7"/>
+      <line x1="60" y1="40" x2="60" y2="86" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <line x1="60" y1="86" x2="112" y2="86" stroke="#71717a" stroke-width="7" stroke-linecap="round"/>
+      <rect x="98" y="72" width="22" height="9" rx="2" fill="#e11d48"/>
+      <line x1="112" y1="86" x2="112" y2="118" stroke="#e11d48" stroke-width="7.5" stroke-linecap="round"/>
+      <line x1="112" y1="118" x2="128" y2="124" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round"/>
+      <text x="166" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">OTURARAK SOLEUS CALF</text>
+      <text x="166" y="61" fill="#fb7185" font-size="9" font-weight="600">Diz 90° · Aşil &amp; Frenleme Zırhı</text>
+      <text x="166" y="78" fill="#a1a1aa" font-size="8.8">Tek bacak · 2 sn tepe tutuş</text>
+    </svg>`,
+  },
+  standing_gastroc_calf: {
+    turkishTitle: "Ayakta Gastroknemius Calf Raise (Diz Düz)",
+    equipment: "Dambıl / Makine · Tek Bacak Diz Tam Düz",
+    cues: [
+      "Diz 0° tam düz tutularak Gastroknemius hedeflenir",
+      "İtki, sıçrama ve sprint yaylanma kapasitesi",
+      "Önce sağ bacak · Kontrollü eksantrik faz",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="30" y1="124" x2="150" y2="124" stroke="#3f3f46" stroke-width="2"/>
+      <circle cx="90" cy="24" r="7.5" fill="#e4e4e7"/>
+      <line x1="90" y1="34" x2="90" y2="72" stroke="#a1a1aa" stroke-width="8" stroke-linecap="round"/>
+      <line x1="90" y1="72" x2="90" y2="112" stroke="#e11d48" stroke-width="8" stroke-linecap="round"/>
+      <line x1="90" y1="112" x2="104" y2="122" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round"/>
+      <line x1="116" y1="98" x2="116" y2="58" stroke="#e11d48" stroke-width="2.5"/>
+      <polygon points="116,52 111,61 121,61" fill="#e11d48"/>
+      <text x="164" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">AYAKTA GASTROK. CALF</text>
+      <text x="164" y="61" fill="#fb7185" font-size="9" font-weight="600">Diz Düz · Sprint &amp; İtki Gücü</text>
+      <text x="164" y="78" fill="#a1a1aa" font-size="8.8">Tek bacak · Hızlı akış</text>
+    </svg>`,
+  },
+  copenhagen_adductor: {
+    turkishTitle: "Copenhagen Adductor (Kısa / Uzun Kaldıraç Yan Köprü)",
+    equipment: "Düz Sehpa + Minder · Güvenli İzometrik İç Bacak",
+    cues: [
+      "Adductor makinesi yerine güvenli izometrik kasık zırhı",
+      "Üst diz (kısa) veya ayak bileği (uzun) sehpa üstünde",
+      "Gövde ve pelvis düz çizgide 20–35 sn sabit",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="120" x2="160" y2="120" stroke="#3f3f46" stroke-width="2"/>
+      <rect x="118" y="84" width="34" height="36" rx="3" fill="#1f1f26" stroke="#71717a" stroke-width="2"/>
+      <circle cx="38" cy="64" r="7" fill="#e4e4e7"/>
+      <line x1="46" y1="70" x2="46" y2="118" stroke="#f4f4f6" stroke-width="5" stroke-linecap="round"/>
+      <line x1="46" y1="70" x2="132" y2="84" stroke="#e11d48" stroke-width="8" stroke-linecap="round"/>
+      <line x1="88" y1="78" x2="128" y2="104" stroke="#71717a" stroke-width="5" stroke-linecap="round"/>
+      <text x="166" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">COPENHAGEN ADDUCTOR</text>
+      <text x="166" y="61" fill="#fb7185" font-size="9" font-weight="600">20–35 sn İzometrik İç Bacak</text>
+      <text x="166" y="78" fill="#a1a1aa" font-size="8.8">Pas &amp; yön değiştirme stabilitesi</text>
+    </svg>`,
+  },
+  hip_abd_sl_rdl: {
+    turkishTitle: "Kalça Abdüksiyon / Tek Bacak RDL (Pelvik Stabilite)",
+    equipment: "Dambıl / Kablo · Tek Ayak Pelvik Kilit",
+    cues: [
+      "Destek bacağı dizinde sıfır içe çökme (valgus yok)",
+      "Pelvis yere paralel kilitli · Kalçadan kontrollü menteşe",
+      "Gluteus Medius + arka zincir koordinasyonu",
+    ],
+    svg: `<svg viewBox="0 0 320 140" class="ex-svg" aria-hidden="true">
+      <rect width="320" height="140" rx="10" fill="var(--vis-bg, #0d0d12)"/>
+      <line x1="20" y1="120" x2="160" y2="120" stroke="#3f3f46" stroke-width="2"/>
+      <circle cx="132" cy="48" r="7" fill="#e4e4e7"/>
+      <line x1="124" y1="52" x2="86" y2="68" stroke="#a1a1aa" stroke-width="7.5" stroke-linecap="round"/>
+      <!-- Standing single leg -->
+      <line x1="86" y1="68" x2="88" y2="118" stroke="#e11d48" stroke-width="7.5" stroke-linecap="round"/>
+      <!-- Extended rear leg -->
+      <line x1="86" y1="68" x2="34" y2="58" stroke="#71717a" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- Dumbbell hanging -->
+      <line x1="114" y1="58" x2="114" y2="96" stroke="#f4f4f6" stroke-width="4" stroke-linecap="round"/>
+      <rect x="106" y="96" width="16" height="7" rx="2" fill="#e11d48"/>
+      <text x="166" y="44" fill="#f4f4f6" font-size="9.5" font-weight="700">KALÇA ABD. / TEK BACAK RDL</text>
+      <text x="166" y="61" fill="#fb7185" font-size="9" font-weight="600">Gluteus Medius &amp; Pelvik Kilit</text>
+      <text x="166" y="78" fill="#a1a1aa" font-size="8.8">3 sn kontrollü · Sıfır valgus</text>
+    </svg>`,
+  },
 };
 
 // Map legacy exercise IDs from previous block to visual keys

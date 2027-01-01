@@ -44,7 +44,7 @@ function app({ demo = false, stored = {}, quota = false } = {}) {
       throw new Error("QuotaExceededError");
     };
   w.eval(
-    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,ISO_6M_TARGET_DATE,RTS_TARGET_WEEKS,PR_TRACKED_EXERCISES,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,STAGE3B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,SINGLE_LEG_FAST_FLOW_NOTE,EXAM_MAINTENANCE_PROTOCOL,RETURN_RAMP_NOTE,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
+    "const {empty,normalize,merge,MAX_SETS,MAX_WEEKS,DEFAULT_MAX_WEEK,DAYS,EXERCISES,STAGES,WARMUP_PROTOCOL,SURGERY_DATE,ISO_6M_TARGET_DATE,RTS_TARGET_WEEKS,RTC_MIN_MONTHS,RTC_TARGET_DATE,CLINICAL_PROFILE,PR_TRACKED_EXERCISES,ACLRSI_SUBSCALES,ACLRSI_ITEMS,calcAclRsiScores,STAGE2_UPGRADE_WEEK,STAGE3A_START_WEEK,JAN15_RAMP_WEEK,STAGE3B_START_WEEK,STAGE4A_START_WEEK,STAGE4B_START_WEEK,RUNNING_PROTOCOL,EARLY_STAGE3_PROTOCOL,OUTDOOR_DRILLS_PROTOCOL,SINGLE_LEG_FAST_FLOW_NOTE,EXAM_MAINTENANCE_PROTOCOL,RETURN_RAMP_NOTE,LSI_TEST_EXERCISES,CLINICAL_MILESTONES,ACTIVE_RESTRICTIONS,formatRunLevel,formatRunLevelShort,getWarmupForWeek,getDayRows,getDayFocus,getStageForWeek,getSubPhaseForWeek,postOpWeek,postOpWeekForDate,postOpMonthsForDate,isNineMonthsPostOp,programWeekForDate,prescription,icon,getExerciseVisual}=window.__deps;\n" +
       src,
   );
   return {
@@ -473,18 +473,26 @@ test("dual Post-Op vs Program week counters, Faz 3A/3B lock-unlock, and no sled 
   tick(a, f3a, true);
   assert.equal(a.w.fitnessApp.getData().sessions["9-0"].field_3a_fig8_shuffle, true);
 
-  // Open Program view -> check roadmap transition rule, Faz 3A/3B, and unlock via iso_6m_lsi85
+  // Open Program view -> check criteria-locked Faz 3A/3B & Faz 4A RTT / Faz 4B RTC roadmap and unlock via iso_6m_lsi85
   click(a, '[data-view="program"]');
   const roadmapText = a.d.getElementById("stage-roadmap").textContent;
   assert.match(roadmapText, /FAZ 3A — AKTİF/);
   assert.match(roadmapText, /FAZ 3B — KİLİTLİ/);
-  assert.match(
-    roadmapText,
-    /Program 20\. Haftada \/ Post-Op 8\. Ayda \(Mart 2027\) 4\. Aşamaya \(Sahaya Dönüş\) geçilir/,
-  );
-  // run_lvl_5 is checked by default
+  assert.match(roadmapText, /FAZ 4A — RTT/);
+  assert.match(roadmapText, /FAZ 4B — RTC/);
+  assert.match(roadmapText, /2\.5 Nm\/kg/);
+  assert.match(roadmapText, /3\.0 Nm\/kg/);
+  // run_lvl_5, run_3a_cont, and run_3a_speed are checked by default
   assert.equal(
     a.d.querySelector('[data-criterion="run_lvl_5"]').checked,
+    true,
+  );
+  assert.equal(
+    a.d.querySelector('[data-criterion="run_3a_cont"]').checked,
+    true,
+  );
+  assert.equal(
+    a.d.querySelector('[data-criterion="run_3a_speed"]').checked,
     true,
   );
   // Unlock Faz 3B by checking 6-month isokinetic milestone
@@ -598,13 +606,13 @@ test("exam maintenance mode records 'Evde Bakım' distinctly from 'skipped' and 
   );
   assert.match(
     a.d.getElementById("hero-recent-timeline").textContent,
-    /Evde Bakım \(2\/4\)/,
+    /Evde Bakım \(2\/6\)/,
   );
 
   // History shows Evde Bakım chip and does NOT mark as skipped
   click(a, '[data-view="history"]');
   const hist = a.d.getElementById("history-list").textContent;
-  assert.match(hist, /Evde Bakım · 2\/4 adım/);
+  assert.match(hist, /Evde Bakım · 2\/6 adım/);
   assert.doesNotMatch(
     a.d.querySelector(".history-day.is-maintenance").className,
     /is-skipped/,
@@ -777,5 +785,167 @@ test("compact 3-card hero: 3 concentric rings, day chips, Son Kayıt + Ramp %85 
   const lsiText = a.d.getElementById("hero-perf-chart").textContent;
   assert.match(lsiText, /Kuadriseps LSI.*%90\.0/s);
   assert.match(lsiText, /Hamstring LSI.*%90\.0/s);
+  a.close();
+});
+
+test("5th-month clinical optimization: profile, baselines, Pro Lab Panel, PROMs guardrail, Jan 1-14 home & Jan 15+ gym, and safety guardrails", () => {
+  const a = app();
+
+  // 1) Hero Performans card shows at-a-glance seeded baseline summary: Q-LSI %80 · H-LSI %100 · ACL-RSI 82.5
+  const stripText = a.d
+    .getElementById("hero-clinical-strip")
+    .textContent.replace(/\s+/g, " ")
+    .trim();
+  assert.equal(stripText, "Q-LSI %80 · H-LSI %100 · ACL-RSI 82.5");
+  assert.equal(a.d.getElementById("hero-tissue-alert").hidden, true);
+  assert.equal(a.d.getElementById("load-conflict-banner").hidden, true);
+
+  // 2) Program & Aşamalar: Clinical Profile, stacked Sağ (Ameliyatlı) / Sol (Sağlam) LSI, Hamstring 100% sub-note, Pro Lab, and PROMs
+  click(a, '[data-view="program"]');
+  const profText = a.d.getElementById("clinical-profile-card").textContent;
+  assert.match(profText, /2026-07-30/);
+  assert.match(
+    profText,
+    /İzole Sağ Hamstring Otogrefti ACLR \(Menisküs\/Kıkırdak\/LET yok\)/,
+  );
+  assert.match(profText, /95 kg \/ 190 cm \/ Futbol 9 Numara/);
+
+  const lsiCard = a.d.getElementById("lsi-clinical-card");
+  assert.equal(lsiCard.querySelectorAll(".lsi-limb-tag.is-op").length, 3);
+  assert.equal(lsiCard.querySelectorAll(".lsi-limb-tag.is-healthy").length, 3);
+  assert.match(lsiCard.textContent, /Sağ \(Ameliyatlı\)/);
+  assert.match(lsiCard.textContent, /Sol \(Sağlam\)/);
+  assert.match(
+    lsiCard.querySelector('[data-lsi-result="uni_leg_extension"]').textContent,
+    /%80\.0/,
+  );
+  assert.match(
+    lsiCard.querySelector('[data-lsi-result="uni_leg_curl"]').textContent,
+    /%100\.0/,
+  );
+  assert.match(
+    lsiCard.textContent,
+    /Oturarak orta açı eşitlendi — derin fleksiyon \(>90°\) ve eksantrik Nordic takibi devam\./,
+  );
+
+  // Pro Clinical Test Panel: enter 60 deg/s Quad R=285 Nm (3.00 Nm/kg @ 95 kg), L=300 Nm (95.0% LSI), Ham R=185 Nm (H/Q = 0.65)
+  const proCard = a.d.getElementById("pro-clinical-card");
+  const setSelect = (sel, val) => {
+    const el = a.d.querySelector(sel);
+    assert.ok(el, sel);
+    el.value = val;
+    el.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+  };
+  setSelect('[data-clin-field="iso60QuadR"]', "285");
+  setSelect('[data-clin-field="iso60QuadL"]', "300");
+  setSelect('[data-clin-field="iso60HamR"]', "185");
+  setSelect('[data-clin-field="iso60HamL"]', "195");
+  click(a, '[data-clin-enum="hyperExt"][data-val="equal"]');
+  click(a, '[data-clin-enum="effusion"][data-val="none"]');
+  assert.match(a.d.getElementById("pro-clinical-card").textContent, /%95\.0/);
+  assert.match(
+    a.d.getElementById("pro-clinical-card").textContent,
+    /3\.00 Nm\/kg · RTS >= 3\.0/,
+  );
+  assert.match(
+    a.d.getElementById("pro-clinical-card").textContent,
+    /H\/Q 0\.65 \(%65\) · RTS >= 0\.60/,
+  );
+
+  // PROMs (ACL-RSI 82.5 baseline: Perf 86.0, Risk 85.0, Emotion 78.0, low M4=7, M9=6) + Overconfidence Guardrail (< 9 months post-op)
+  const promsText = a.d.getElementById("proms-card").textContent;
+  assert.match(promsText, /82\.5/);
+  assert.match(promsText, /86\.0/);
+  assert.match(promsText, /85\.0/);
+  assert.match(promsText, /78\.0/);
+  assert.match(promsText, /M4=7, M9=6/);
+  assert.match(
+    promsText,
+    /Zihinsel hazırlık biyolojik\/fiziksel eşiklerin önünde — kararları hisle değil objektif testlerle ver\./,
+  );
+  setSelect('[data-prom-ikdc="proms_ikdc"]', "75");
+  assert.match(a.d.getElementById("proms-card").textContent, /75\/100 · 6\. Ay >= 70/);
+
+  // 3) Switch to Antrenman Week 13 (15 Ocak Rampa %85 & New Gym Block)
+  click(a, '[data-view="training"]');
+  const weekSelect = a.d.getElementById("week");
+  weekSelect.value = "13";
+  weekSelect.dispatchEvent(new a.w.Event("change", { bubbles: true }));
+
+  // Day A (Salı): Modifiye Tek Bacak Leg Extension (with 60-70 deg Isometric & 90-40 deg chips), Kalça Abd/Tek Bacak RDL, Ayakta Gastroc Calf
+  assert.ok(a.d.getElementById("exercise-mod_uni_leg_extension"));
+  assert.ok(a.d.getElementById("exercise-hip_abd_sl_rdl"));
+  assert.ok(a.d.getElementById("exercise-standing_gastroc_calf"));
+  // Switch Modifiye Leg Extension to 60-70 deg Isometric -> unit becomes sn & RIR becomes passive İzometrik
+  click(
+    a,
+    '[data-angle-ex="mod_uni_leg_extension"][data-angle-val*="60°–70° İzometrik"]',
+  );
+  assert.match(
+    a.d.querySelector(input("mod_uni_leg_extension-0", "reps")).textContent,
+    /30 sn.*45 sn/,
+  );
+  assert.equal(
+    a.d.querySelector(input("mod_uni_leg_extension-0", "rir")),
+    null,
+  );
+
+  // Day B (Perşembe): Prone Derin Leg Curl, Eksantrik/Asiste Nordic, Oturarak Soleus Calf Raise
+  click(a, '[data-day="1"]');
+  assert.ok(a.d.getElementById("exercise-prone_deep_leg_curl"));
+  assert.ok(a.d.getElementById("exercise-nordic_curl"));
+  assert.ok(a.d.getElementById("exercise-seated_soleus_calf"));
+
+  // Day C (Cumartesi): Kontrollü Eksantrik Step-Down (with 10 & 15 cm options) & Copenhagen Adductor
+  click(a, '[data-day="2"]');
+  assert.ok(a.d.getElementById("exercise-ecc_step_down"));
+  assert.ok(a.d.getElementById("exercise-copenhagen_adductor"));
+  assert.match(
+    a.d.querySelector(input("ecc_step_down-0", "kg")).textContent,
+    /10 cm.*15 cm/,
+  );
+
+  // 4) Same-Day Acute Load Conflict Guardrail: Heavy leg set + >= 9.0 km/s Faz 3A Hız Bloğu
+  fill(a, input("barbell_box_squat-0", "kg"), "60");
+  fill(a, input("barbell_box_squat-0", "reps"), "6");
+  click(a, '[data-done="barbell_box_squat-0"]');
+  setSelect("#run-level-select", "3a_speed");
+  assert.equal(a.d.getElementById("load-conflict-banner").hidden, false);
+  assert.match(
+    a.d.getElementById("load-conflict-banner").textContent,
+    /Akut yük sıçraması uyarısı: Max kuvvet testi ile yüksek tempolu koşuyu ayrı güne al; aynı gün zorunluysa koşuyu ağırlıktan önce yap\./,
+  );
+
+  // 5) 24-Hour Tissue Response: Belirgin pain/swelling or Achilles >= 3 shows Hero De-load badge
+  click(a, '[data-tissue-chip="antKneePain"][data-val="3"]');
+  assert.equal(a.d.getElementById("hero-tissue-alert").hidden, false);
+  assert.match(
+    a.d.getElementById("hero-tissue-alert").textContent,
+    /Doku Hassasiyeti: %85 Rampa veya İzometrik De-load Önerilir/,
+  );
+  // Clear pain to Yok, test Achilles score = 3
+  click(a, '[data-tissue-chip="antKneePain"][data-val="0"]');
+  assert.equal(a.d.getElementById("hero-tissue-alert").hidden, true);
+  setSelect('[data-tissue-select="achillesScore"]', "3");
+  assert.equal(a.d.getElementById("hero-tissue-alert").hidden, false);
+
+  // 6) Home Maintenance (1-14 Ocak) has 6 drills with conditional date/pain badges & Smart Dropdowns
+  click(a, "#maintenance-toggle");
+  const maintBody = a.d.getElementById("exam-maintenance-body").textContent;
+  assert.equal(a.d.querySelectorAll("[data-maint-item]").length, 6);
+  assert.match(maintBody, /4 Ocak sonrası aktif/);
+  assert.match(maintBody, /Sadece 8–14 Ocak ve ağrı <= 1\/10 ise/);
+  assert.match(maintBody, /Copenhagen Adductor/);
+
+  // 7) Strictly zero emojis in rendered DOM across all 3 main tabs & mobile nav clearance rule present
+  const emojiRegex = /\p{Emoji_Presentation}|\uFE0F/u;
+  for (const view of ["training", "program", "history"]) {
+    click(a, `[data-view="${view}"]`);
+    assert.equal(
+      emojiRegex.test(a.d.body.textContent),
+      false,
+      `Unexpected emoji found in ${view} view`,
+    );
+  }
   a.close();
 });

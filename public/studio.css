@@ -392,9 +392,20 @@ label {
   font-weight: 600;
   display: block;
 }
+select,
+input,
+textarea {
+  background-color: var(--paper);
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  min-height: 46px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
 select {
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
   height: 46px;
   padding: 8px 30px 8px 12px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6-6'/%3E%3C/svg%3E");
@@ -405,21 +416,14 @@ select {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+select::picker-icon {
+  display: none;
+}
 :root[data-theme="dark"] select {
   color-scheme: dark;
 }
 :root[data-theme="light"] select {
   color-scheme: light;
-}
-select,
-input,
-textarea {
-  background: var(--paper);
-  border: 1px solid var(--input-border);
-  border-radius: 7px;
-  min-height: 46px;
-  padding: 10px 12px;
-  max-width: 100%;
 }
 label > input:not([type="checkbox"]),
 label > textarea,
@@ -452,7 +456,7 @@ input[type="checkbox"] {
 .week-select select {
   font-size: 12px;
   color: var(--ink);
-  background: transparent;
+  background-color: transparent;
 }
 .day-tabs {
   display: grid;
@@ -2207,10 +2211,10 @@ body[data-day="2"] .bg-day-2 {
   flex-wrap: wrap;
 }
 .week-select {
-  width: 260px;
+  width: 280px;
 }
 .week-select select {
-  background: var(--paper);
+  background-color: var(--paper);
   border: 1px solid var(--line);
 }
 .add-week-btn {
@@ -2566,12 +2570,26 @@ body[data-day="2"] .bg-day-2 {
 .criterion-row input[type="checkbox"] {
   margin-top: 2px;
 }
+.criterion-row > div {
+  min-width: 0;
+  flex: 1;
+}
 .criterion-title-line {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
   flex-wrap: wrap;
   font-size: 12px;
+  min-width: 0;
+}
+.criterion-title-line strong {
+  overflow-wrap: anywhere;
+}
+.criterion-title-line .target-tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  line-height: 1.35;
 }
 .criterion-row small {
   display: block;
@@ -2981,8 +2999,8 @@ body[data-day="2"] .hero-showcase-bg {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
   gap: 6px;
-  min-height: 94px;
-  padding-top: 4px;
+  min-height: 80px;
+  padding-top: 2px;
 }
 .hero-volume-column {
   display: grid;
@@ -2991,7 +3009,7 @@ body[data-day="2"] .hero-showcase-bg {
   justify-items: center;
   gap: 4px;
   min-width: 0;
-  height: 90px;
+  height: 76px;
 }
 .hero-volume-column strong {
   max-width: 100%;
@@ -3006,7 +3024,7 @@ body[data-day="2"] .hero-showcase-bg {
   align-items: end;
   justify-content: center;
   width: 100%;
-  height: 54px;
+  height: 44px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 .hero-volume-bar i {
@@ -3955,9 +3973,16 @@ body[data-day="2"] .hero-showcase-bg {
 }
 .clinical-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 16px;
   margin-top: 16px;
+}
+.clinical-milestones-box,
+.restrictions-box,
+.subphase-box,
+.stage-card {
+  min-width: 0;
+  max-width: 100%;
 }
 .clinical-milestones-box h3,
 .restrictions-box h3 {
@@ -4013,13 +4038,13 @@ body[data-day="2"] .hero-showcase-bg {
   .subphases-grid,
   .outdoor-split-grid,
   .clinical-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .lsi-header {
     display: none;
   }
   .lsi-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
@@ -4284,5 +4309,760 @@ body[data-day="2"] .hero-showcase-bg {
   }
   .skip-bar-actions button {
     flex: 1;
+  }
+}
+
+/* ==========================================================================
+   5th-Month Scientific Optimization: Clinical Profile, Pro Lab Panel, PROMs,
+   24h Tissue Response, Acute Load Spike Guardrail & Hero Clinical Strip
+   ========================================================================== */
+.hero-clinical-strip {
+  margin: -2px 0 8px;
+}
+.hero-clinical-pill {
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(225, 29, 72, 0.34);
+  background: rgba(255, 255, 255, 0.045);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #f4f4f6;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.hero-clinical-pill:hover {
+  border-color: rgba(244, 63, 94, 0.72);
+  background: rgba(225, 29, 72, 0.12);
+}
+.hero-clinical-pill .hc-dot {
+  color: #71717a;
+}
+.hero-clinical-pill .hc-metric.is-warn {
+  color: #fbbf24;
+}
+.hero-clinical-pill .hc-metric.is-ok {
+  color: #34d399;
+}
+.hero-clinical-pill .hc-metric.is-rsi {
+  color: #fda4af;
+}
+
+.hero-tissue-alert {
+  margin: -2px 0 8px;
+}
+.hero-tissue-badge {
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.hero-tissue-badge svg.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: #fbbf24;
+}
+.hero-prog-item.is-maint-compact {
+  padding: 5px 9px;
+}
+.hero-prog-item.is-maint-compact .hero-prog-info strong {
+  font-size: 11.5px;
+}
+
+/* Same-Day Acute Load Conflict Guardrail Banner */
+.load-conflict-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.52);
+  border-left: 3px solid #FF1E42;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 30, 66, 0.13) 0%,
+    rgba(245, 158, 11, 0.1) 100%
+  );
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.load-conflict-banner p {
+  margin: 0;
+}
+.load-conflict-banner strong {
+  color: #fb7185;
+}
+.conflict-banner-icon {
+  flex: none;
+  color: #fbbf24;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+.conflict-banner-icon svg.icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Quick Running Smart Dropdown & Angle Modification Chips */
+.run-quick-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 240px;
+}
+.run-quick-picker label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #fda4af;
+  white-space: nowrap;
+}
+.run-quick-select {
+  max-width: 380px;
+  height: 40px;
+  font-size: 12.5px;
+  text-align: left;
+  text-align-last: left;
+  padding-left: 12px;
+}
+.run-level-card.is-phase-3b {
+  border-color: rgba(245, 158, 11, 0.36);
+}
+.rir-badge.is-angle-badge {
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+}
+.angle-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.angle-mode-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.angle-mode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Compact 24-Hour Tissue Response Card */
+.tissue-response-card {
+  padding: 15px 18px;
+  margin-top: 18px;
+}
+.tissue-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tissue-title-wrap h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.tissue-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tissue-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.tissue-status-pill.is-alert {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+.tissue-status-pill svg.icon {
+  width: 14px;
+  height: 14px;
+}
+.tissue-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.tissue-field {
+  display: grid;
+  gap: 6px;
+}
+.tissue-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tissue-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tissue-chip {
+  min-height: 38px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.tissue-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.tissue-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tissue-chip.is-active,
+.tissue-chip.is-active-ok {
+  border-color: rgba(16, 185, 129, 0.6);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+.tissue-chip.is-active-warn {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+.tissue-chip.is-active-alert {
+  border-color: #FF1E42;
+  background: rgba(255, 30, 66, 0.2);
+  color: #fda4af;
+}
+.tissue-select {
+  height: 38px;
+  font-size: 12.5px;
+}
+
+/* Home Maintenance Smart Row (1-14 Jan) */
+.maint-smart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+.maint-check-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+.maint-cond-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+.maint-presc-select {
+  height: 38px;
+  font-size: 11.5px;
+  padding-inline: 8px 22px;
+}
+
+/* Clinical Athlete Metadata Banner (Program & Aşamalar) */
+.clinical-profile-banner {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 30, 66, 0.36);
+  border-left: 3px solid #FF1E42;
+  background: var(--paper);
+  backdrop-filter: blur(10px);
+}
+.clin-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.clin-profile-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.clin-profile-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.clin-profile-icon svg.icon {
+  width: 17px;
+  height: 17px;
+}
+.clin-profile-item small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+}
+.clin-profile-item strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+/* Stacked Limb Rows in Salon 8-10RM LSI */
+.lsi-row.lsi-row-stacked {
+  grid-template-columns: minmax(170px, 1.05fr) minmax(240px, 1.45fr) minmax(175px, 1fr);
+  gap: 14px;
+}
+.lsi-limbs-stack {
+  display: grid;
+  gap: 7px;
+}
+.lsi-limb-line {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.lsi-limb-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+}
+.lsi-limb-tag.is-op {
+  background: rgba(255, 30, 66, 0.14);
+  border-color: rgba(255, 30, 66, 0.42);
+  color: #fda4af;
+}
+.lsi-limb-tag.is-healthy {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+.lsi-clinical-subnote {
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border-left: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.09);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+/* 6th-Month & RTS Pro Clinical Tests Panel */
+.pro-clinical-section {
+  padding: 0;
+  overflow: hidden;
+}
+.pro-clinical-summary {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.pro-clinical-summary::-webkit-details-marker {
+  display: none;
+}
+.pro-clinical-summary h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.pro-summary-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pro-clinical-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--line);
+}
+.pro-clinical-body > .small {
+  margin: 12px 0 14px;
+}
+.pro-test-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pro-test-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--soft);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.pro-test-box h3 {
+  margin: 0;
+  font-size: 13.5px;
+}
+.pro-target-hint {
+  margin: -4px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.pro-limb-pair-block {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.pro-sub-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pro-limb-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.clinical-select,
+.clinical-custom-wrap {
+  height: 38px;
+  font-size: 12.5px;
+}
+.pro-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pro-hop-list,
+.pro-rom-list {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.pro-hop-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 110px auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 11.5px;
+}
+.pro-rom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+}
+
+/* Psychological & Subjective Tracking — PROMs (ACL-RSI & IKDC) */
+.proms-guardrail-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  margin: 10px 0 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  border-left: 3px solid #FF1E42;
+  background: rgba(245, 158, 11, 0.1);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.proms-guardrail-banner svg.icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: #fbbf24;
+  margin-top: 1px;
+}
+.proms-kpi-grid {
+  display: grid;
+  grid-template-columns: 1.15fr repeat(3, 1fr) 1.1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.proms-kpi-box {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  display: grid;
+  gap: 5px;
+  align-content: space-between;
+}
+.proms-kpi-box.is-primary-kpi {
+  border-color: rgba(255, 30, 66, 0.45);
+  background: var(--tint);
+}
+.proms-kpi-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.proms-kpi-label small {
+  font-weight: 600;
+  text-transform: none;
+}
+.proms-kpi-score {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.proms-kpi-score small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.proms-kpi-sub {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.proms-sub-note {
+  font-size: 10px;
+  color: var(--muted);
+}
+.proms-thresholds-line {
+  margin: 12px 0 10px;
+}
+.aclrsi-details {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.aclrsi-summary {
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.aclrsi-summary::-webkit-details-marker {
+  display: none;
+}
+.aclrsi-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+.aclrsi-dates-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.aclrsi-dates-row label {
+  font-size: 11px;
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+}
+.aclrsi-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.aclrsi-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.aclrsi-item-row.is-low-item {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.aclrsi-code {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--accent-soft);
+  letter-spacing: 0.4px;
+}
+.aclrsi-item-text strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.aclrsi-select {
+  height: 38px;
+  font-size: 12.5px;
+}
+
+:root[data-theme="light"] .lsi-limb-tag.is-op {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.1);
+}
+:root[data-theme="light"] .tissue-chip.is-active,
+:root[data-theme="light"] .tissue-chip.is-active-ok,
+:root[data-theme="light"] .rir-badge.is-angle-badge {
+  color: #047857;
+}
+:root[data-theme="light"] .tissue-chip.is-active-warn,
+:root[data-theme="light"] .maint-cond-badge,
+:root[data-theme="light"] .tissue-status-pill.is-alert {
+  color: #b45309;
+}
+:root[data-theme="light"] .tissue-chip.is-active-alert,
+:root[data-theme="light"] .load-conflict-banner strong {
+  color: #be123c;
+}
+
+@media (max-width: 1050px) {
+  .clin-profile-grid,
+  .pro-test-grid,
+  .tissue-grid {
+    grid-template-columns: 1fr;
+  }
+  .proms-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .proms-kpi-box.is-primary-kpi {
+    grid-column: 1 / -1;
+  }
+  .lsi-row.lsi-row-stacked {
+    grid-template-columns: 1fr;
+  }
+  .aclrsi-items-grid {
+    grid-template-columns: 1fr;
+  }
+  /* Guarantee zero bottom navigation bar overlap on mobile/tablet widths */
+  .page-footer {
+    margin-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 640px) {
+  .maint-smart-row {
+    grid-template-columns: 1fr;
+  }
+  .run-quick-picker {
+    min-width: 0;
+    width: 100%;
+  }
+  .maint-presc-select,
+  .run-quick-select {
+    max-width: none;
+    width: 100%;
+  }
+  .pro-clinical-summary {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+  .pro-clinical-summary h2 {
+    font-size: 15px;
+  }
+  .pro-clinical-body {
+    padding: 0 14px 16px;
+  }
+  .lsi-limb-line,
+  .pro-limb-row {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .lsi-limb-tag {
+    font-size: 9.5px;
+    padding: 4px 6px;
+  }
+  .pro-hop-row {
+    grid-template-columns: minmax(0, 1fr) 98px auto;
+  }
+  .proms-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .aclrsi-dates-row {
+    grid-template-columns: 1fr;
+  }
+  .aclrsi-item-row {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+  .clinical-select,
+  .aclrsi-select,
+  .tissue-select,
+  .maint-presc-select,
+  .run-quick-select {
+    font-size: 16px;
   }
 }

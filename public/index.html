@@ -17,7 +17,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2309090b' stroke='%23e11d48' stroke-width='3'/%3E%3Ctext x='9' y='29' fill='%23e11d48' font-size='28' font-weight='800' font-family='sans-serif'%3E/%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="/studio.css?v=13" />
+    <link rel="stylesheet" href="/studio.css?v=14" />
     <style>
       /* Stage 2+ Treadmill Running Protocol & Early Stage 3 Cards (Dark & Light Theme Compatible) */
       .running-card,
@@ -345,6 +345,12 @@
                 <span>Son Kayıt</span>
               </div>
             </header>
+            <div
+              id="hero-tissue-alert"
+              class="hero-tissue-alert"
+              role="status"
+              hidden
+            ></div>
             <div id="hero-program-list" class="hero-program-list"></div>
             <div
               class="hero-mode-switch"
@@ -411,6 +417,11 @@
                 </button>
               </div>
             </header>
+            <div
+              id="hero-clinical-strip"
+              class="hero-clinical-strip"
+              aria-label="Klinik simetri ve hazırlık özeti"
+            ></div>
             <div id="hero-perf-chart" class="hero-perf-chart"></div>
             <div class="hero-recent-section">
               <div class="hero-recent-head">
@@ -529,7 +540,16 @@
           </div>
           <div class="training-layout">
             <div class="training-main">
-              <!-- Exam Week / Home Insurance Mode Card (shown when toggled or ticked for the day) -->
+              <!-- Same-Day Acute Load Spike Guardrail Banner (non-blocking) -->
+              <div
+                id="load-conflict-banner"
+                class="load-conflict-banner"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+
+              <!-- Exam Break / Home Maintenance Mode Card (1-14 Jan) -->
               <details
                 class="warmup-card maintenance-card"
                 id="exam-maintenance-card"
@@ -538,14 +558,14 @@
                 <summary class="warmup-summary">
                   <div>
                     <span class="warmup-tag" id="maint-tag"
-                      >SINAV HAFTASI · EVDE SİGORTA MODU (2 HAFTA)</span
+                      >SINAV ARASI · EVDE BAKIM (1–14 OCAK)</span
                     >
                     <h2 id="maint-title">
-                      Sınav Haftası / Evde Bakım &amp; Aşil Sigortası
+                      Sınav Arası — Evde Bakım (1–14 Ocak)
                     </h2>
                   </div>
                   <span class="warmup-status" id="maint-status-badge"
-                    >0/4 adım</span
+                    >0/6 adım</span
                   >
                 </summary>
                 <div class="warmup-body" id="exam-maintenance-body"></div>
@@ -618,6 +638,13 @@
                 </summary>
                 <div class="warmup-body" id="early-s3-list"></div>
               </details>
+
+              <!-- Compact 24-Hour Tissue Response & Session Load Check (No typing) -->
+              <section
+                class="warmup-card tissue-response-card"
+                id="tissue-response-card"
+                aria-label="24 saat doku yanıtı ve yük kontrolü"
+              ></section>
 
               <details class="session-notes">
                 <summary>
@@ -756,6 +783,11 @@
               <button class="secondary" id="print">Yazdır / PDF</button>
             </div>
           </div>
+          <section
+            id="clinical-profile-card"
+            class="clinical-profile-banner"
+            aria-label="Sabit klinik sporcu profili"
+          ></section>
           <div id="program-days"></div>
           <section
             id="program-running-guide"
@@ -768,6 +800,14 @@
           <section
             id="lsi-clinical-card"
             class="adaptations lsi-clinical-section"
+          ></section>
+          <section
+            id="pro-clinical-card"
+            class="adaptations pro-clinical-section"
+          ></section>
+          <section
+            id="proms-card"
+            class="adaptations proms-section"
           ></section>
           <section
             id="return-ramp-card"
@@ -936,6 +976,6 @@
     <noscript
       ><p>Set girişi ve eşitleme için JavaScript'i etkinleştir.</p></noscript
     >
-    <script type="module" src="/app.js?v=13"></script>
+    <script type="module" src="/app.js?v=14"></script>
   </body>
 </html>

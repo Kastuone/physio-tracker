@@ -15,13 +15,88 @@ export const VALID_RUN_LEVELS = new Set([
   "5",
   "3a_cont",
   "3a_speed",
+  "3b_cod",
 ]);
 export const LSI_EXERCISE_IDS = new Set([
   "uni_leg_curl",
   "uni_leg_extension",
   "uni_leg_press",
 ]);
-export const DEFAULT_CRITERIA = { run_lvl_5: true };
+export const DEFAULT_CRITERIA = {
+  run_lvl_5: true,
+  run_3a_cont: true,
+  run_3a_speed: true,
+};
+export const DEFAULT_LSI_TESTS = {
+  uni_leg_extension: { rKg: "36", rReps: "8", lKg: "45", lReps: "8" },
+  uni_leg_curl: { rKg: "32", rReps: "9", lKg: "32", lReps: "9" },
+};
+export const DEFAULT_PROMS = {
+  date: "2027-01-01",
+  nextDate: "2027-02-01",
+  items: {
+    m1: "9",
+    m2: "8",
+    m3: "8",
+    m4: "7",
+    m5: "9",
+    m6: "8",
+    m7: "9",
+    m8: "9",
+    m9: "6",
+    m10: "9",
+    m11: "9",
+    m12: "8",
+  },
+};
+
+export const MAINT_ITEM_IDS = new Set([
+  "maint_wall_sit",
+  "maint_chair_bridge",
+  "maint_copenhagen",
+  "maint_hip_abduction",
+  "maint_calf_iso",
+  "maint_step_split",
+]);
+export const VALID_ANT_KNEE_PAIN = new Set(["0", "1", "3"]);
+export const VALID_JOINT_SWELLING = new Set(["none", "mild", "high"]);
+
+export const CLINICAL_NUMERIC_FIELDS = [
+  "iso60QuadR",
+  "iso60QuadL",
+  "iso180QuadR",
+  "iso180QuadL",
+  "iso60HamR",
+  "iso60HamL",
+  "iso180HamR",
+  "iso180HamL",
+  "slCmjR",
+  "slCmjL",
+  "djRsiR",
+  "djRsiL",
+  "singleHopLsi",
+  "tripleHopLsi",
+  "crossoverHopLsi",
+];
+export const CLINICAL_ENUM_FIELDS = {
+  hyperExt: new Set(["equal", "deficit"]),
+  fullFlex: new Set(["equal", "limited"]),
+  effusion: new Set(["none", "present"]),
+};
+export const ACLRSI_ITEM_IDS = new Set([
+  "m1",
+  "m2",
+  "m3",
+  "m4",
+  "m5",
+  "m6",
+  "m7",
+  "m8",
+  "m9",
+  "m10",
+  "m11",
+  "m12",
+]);
 
 export const LEGACY_IDS = [
   "chest",
@@ -66,14 +141,20 @@ export const PROGRAM_IDS = [
   "close_pulldown",
   "cable_lat_raise",
   "arm_superset",
-  // Stage 2+ (Week 7+ · Post-Op 17+) — Upgraded Lower-Body ACL Block
+  // Stage 2+ & 5th-Month Optimization (Week 7+ / Week 13+) — Upgraded Lower-Body ACL Block
   "uni_leg_press",
   "bulgarian_split_squat",
   "uni_leg_extension",
+  "mod_uni_leg_extension",
+  "prone_deep_leg_curl",
   "nordic_curl",
+  "seated_soleus_calf",
+  "standing_gastroc_calf",
   "barbell_box_squat",
   "drop_land",
   "ball_squeeze_plank",
+  "copenhagen_adductor",
+  "hip_abd_sl_rdl",
 ];
 
 export const ALL_EXERCISE_IDS = new Set([...PROGRAM_IDS, ...LEGACY_IDS]);
@@ -218,6 +299,9 @@ export const empty = ({ withDefaultHistory = true } = {}) => ({
   startDate: DEFAULT_START_DATE,
   weeks: {},
   criteria: withDefaultHistory ? { ...DEFAULT_CRITERIA } : {},
+  lsiTests: withDefaultHistory ? structuredClone(DEFAULT_LSI_TESTS) : {},
+  clinicalTests: {},
+  proms: withDefaultHistory ? structuredClone(DEFAULT_PROMS) : {},
   sessions: withDefaultHistory ? structuredClone(DEFAULT_HISTORY_SESSIONS) : {},
 });
 
@@ -249,12 +333,40 @@ function normalizeSession(s) {
       throw Error("Kayıt alanı geçersiz.");
     t[field] = v;
   }
-  // Optional treadmill running level logged in this session ("1".."5", "3a_cont", "3a_speed")
+  // Optional treadmill / field running level logged in this session ("1".."5", "3a_cont", "3a_speed", "3b_cod")
   if (s.runLevel !== undefined && s.runLevel !== "") {
     if (typeof s.runLevel !== "string" || !VALID_RUN_LEVELS.has(s.runLevel)) {
       throw Error("Koşu seviyesi geçersiz.");
     }
     t.runLevel = s.runLevel;
+  }
+  // Optional 24-hour tissue response monitoring fields (chip/dropdown values)
+  if (s.antKneePain !== undefined && s.antKneePain !== "") {
+    if (
+      typeof s.antKneePain !== "string" ||
+      !VALID_ANT_KNEE_PAIN.has(s.antKneePain)
+    )
+      throw Error("Diz önü ağrı değeri geçersiz.");
+    t.antKneePain = s.antKneePain;
+  }
+  if (s.achillesScore !== undefined && s.achillesScore !== "") {
+    const n = Number(s.achillesScore);
+    if (
+      typeof s.achillesScore !== "string" ||
+      !Number.isInteger(n) ||
+      n < 0 ||
+      n > 10
+    )
+      throw Error("Aşil skoru geçersiz.");
+    t.achillesScore = String(n);
+  }
+  if (s.jointSwelling !== undefined && s.jointSwelling !== "") {
+    if (
+      typeof s.jointSwelling !== "string" ||
+      !VALID_JOINT_SWELLING.has(s.jointSwelling)
+    )
+      throw Error("Eklem şişliği değeri geçersiz.");
+    t.jointSwelling = s.jointSwelling;
   }
   for (const field of [
     "physio",
@@ -263,8 +375,11 @@ function normalizeSession(s) {
     "cooldown",
     "skipped",
     "maintenance",
+    "maxLsiTest",
     "maint_wall_sit",
     "maint_chair_bridge",
+    "maint_copenhagen",
+    "maint_hip_abduction",
     "maint_calf_iso",
     "maint_step_split",
     "warmup_bike",
@@ -282,6 +397,16 @@ function normalizeSession(s) {
     "field_3b_hurdle_hops",
   ]) {
     if (s[field] === true) t[field] = true;
+  }
+  if (object(s.maintPresc)) {
+    t.maintPresc = {};
+    for (const [mid, presc] of Object.entries(s.maintPresc)) {
+      if (!MAINT_ITEM_IDS.has(mid)) continue;
+      if (typeof presc !== "string" || presc.length > 64)
+        throw Error("Evde bakım seçimi geçersiz.");
+      if (presc) t.maintPresc[mid] = presc;
+    }
+    if (!Object.keys(t.maintPresc).length) delete t.maintPresc;
   }
   if (object(s.alts)) {
     for (const [id, alt] of Object.entries(s.alts)) {
@@ -368,10 +493,22 @@ export function normalize(raw) {
         out.criteria[cid] = true;
       }
     }
+    // One-time migration for pre-5th-month records (where proms & clinicalTests did not exist yet):
+    // seed completed Faz 3A running thresholds alongside run_lvl_5 without overriding post-migration edits.
+    if (
+      !object(raw.proms) &&
+      !object(raw.clinicalTests) &&
+      out.criteria.run_lvl_5 === true &&
+      raw.criteria.run_3a_cont === undefined &&
+      raw.criteria.run_3a_speed === undefined
+    ) {
+      out.criteria.run_3a_cont = true;
+      out.criteria.run_3a_speed = true;
+    }
   }
 
   if (object(raw.lsiTests)) {
-    const lsi = {};
+    out.lsiTests = {};
     for (const [exId, rec] of Object.entries(raw.lsiTests)) {
       if (!LSI_EXERCISE_IDS.has(exId) || !object(rec)) continue;
       const item = {};
@@ -386,9 +523,83 @@ export function normalize(raw) {
           throw Error("LSI test değeri geçersiz.");
         item[f] = rec[f];
       }
-      if (Object.keys(item).length) lsi[exId] = item;
+      if (Object.keys(item).length) out.lsiTests[exId] = item;
     }
-    if (Object.keys(lsi).length) out.lsiTests = lsi;
+  }
+
+  if (object(raw.clinicalTests)) {
+    const clin = {};
+    if (
+      typeof raw.clinicalTests.date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(raw.clinicalTests.date) &&
+      !Number.isNaN(Date.parse(raw.clinicalTests.date + "T12:00:00Z"))
+    ) {
+      clin.date = raw.clinicalTests.date;
+    }
+    for (const f of CLINICAL_NUMERIC_FIELDS) {
+      const v = raw.clinicalTests[f];
+      if (v === undefined || v === "") continue;
+      if (
+        typeof v !== "string" ||
+        v.length > 20 ||
+        !Number.isFinite(Number(v)) ||
+        Number(v) < 0
+      )
+        throw Error("Pro klinik test değeri geçersiz.");
+      clin[f] = v;
+    }
+    for (const [f, allowed] of Object.entries(CLINICAL_ENUM_FIELDS)) {
+      const v = raw.clinicalTests[f];
+      if (v === undefined || v === "") continue;
+      if (typeof v !== "string" || !allowed.has(v))
+        throw Error("Klinik eklem/ROM seçimi geçersiz.");
+      clin[f] = v;
+    }
+    out.clinicalTests = clin;
+  }
+
+  if (object(raw.proms)) {
+    const proms = {};
+    for (const df of ["date", "nextDate"]) {
+      const v = raw.proms[df];
+      if (
+        typeof v === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+        !Number.isNaN(Date.parse(v + "T12:00:00Z"))
+      ) {
+        proms[df] = v;
+      }
+    }
+    if (raw.proms.ikdc !== undefined && raw.proms.ikdc !== "") {
+      const n = Number(raw.proms.ikdc);
+      if (
+        typeof raw.proms.ikdc !== "string" ||
+        raw.proms.ikdc.length > 10 ||
+        !Number.isFinite(n) ||
+        n < 0 ||
+        n > 100
+      )
+        throw Error("IKDC skoru geçersiz.");
+      proms.ikdc = raw.proms.ikdc;
+    }
+    if (object(raw.proms.items)) {
+      const items = {};
+      for (const [mk, mv] of Object.entries(raw.proms.items)) {
+        if (!ACLRSI_ITEM_IDS.has(mk) || mv === undefined || mv === "") continue;
+        const n = Number(mv);
+        if (
+          typeof mv !== "string" ||
+          mv.length > 10 ||
+          !Number.isFinite(n) ||
+          n < 0 ||
+          n > 10
+        )
+          throw Error("ACL-RSI madde puanı geçersiz.");
+        items[mk] = mv;
+      }
+      if (Object.keys(items).length) proms.items = items;
+    }
+    out.proms = proms;
   }
 
   for (const [k, s] of Object.entries(raw.sessions)) {

@@ -1,7 +1,8 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { resolve, extname } from "node:path";
-const root = resolve("public"),
+import { resolve, extname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = resolve(fileURLToPath(new URL("../public", import.meta.url))),
   port = Number(process.env.PORT || 3000);
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -32,7 +33,7 @@ http
       );
     }
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
-    if (!file.startsWith(root + "/")) {
+    if (!file.startsWith(root + sep)) {
       res.writeHead(403);
       return res.end();
     }
